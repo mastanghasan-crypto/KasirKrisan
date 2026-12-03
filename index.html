@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2f9e5c">
 <title>Kasir Apotek</title>
 <style>
 :root{--bg:#fff;--bg2:#f8f5ee;--g1:#e1f4e5;--g2:#ffe8d0;--tx:#2b3527;--mu:#76806f;--bd:#e6e2d4;--p:#2f9e5c;--p2:#f0892a;--pd:#1f7a43;--pl:#ddf3e3;--wa:#ffecd0;--wt:#a35a07;--er:#fde2dd;--et:#b3342a;--gr:#ddf3e3;--grt:#1e7a3e;--bl:#ffe4c7;--blt:#b3590f;--lv:#fbf0c8;--lt:#85690a;--rs:#ffe0d0;--s1:#dff3e4;--s2:#ffecd8;--a1:#b6e0c2;--a2:#f7cc9b;--a3:#f2db96;--a4:#c8e5b3;--a5:#f5c0aa;--gl:rgba(255,255,255,.9);
 --sh:0 1px 0 rgba(255,255,255,.95) inset,0 2px 4px rgba(70,62,30,.06),0 12px 26px rgba(70,62,30,.11);--sh2:0 1px 0 rgba(255,255,255,.95) inset,0 4px 8px rgba(70,62,30,.09),0 20px 38px rgba(70,62,30,.18);--in:inset 0 2px 5px rgba(70,62,30,.11);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d261b;--bg2:#12180f;--g1:#1a3a24;--g2:#3a2512;--tx:#eaf0e4;--mu:#a2ad99;--bd:#33402e;--p:#5bd68a;--p2:#f5a04a;--pd:#23603a;--pl:#1f3d29;--wa:#3d2a10;--wt:#f5b866;--er:#3d1f1a;--et:#f5a399;--gr:#1f3d29;--grt:#86dc9f;--bl:#3d2a14;--blt:#f7c58a;--lv:#3a3414;--lt:#f2d56b;--rs:#3d2418;--s1:#1a3322;--s2:#33220f;--a1:#2c5c3b;--a2:#6b4318;--a3:#6a5518;--a4:#3d5f2a;--a5:#6f3a26;--gl:rgba(29,38,27,.9);--sh:0 1px 0 rgba(255,255,255,.05) inset,0 2px 4px rgba(0,0,0,.3),0 12px 26px rgba(0,0,0,.35);--sh2:0 1px 0 rgba(255,255,255,.06) inset,0 4px 8px rgba(0,0,0,.35),0 20px 38px rgba(0,0,0,.5);--in:inset 0 2px 5px rgba(0,0,0,.4)}}
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;color:var(--tx);font:14px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(1000px 520px at 8% -8%,var(--g1),transparent 62%),radial-gradient(800px 460px at 100% 0,var(--g2),transparent 58%),var(--bg2);background-attachment:fixed}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;overflow-x:hidden;-webkit-text-size-adjust:100%;color:var(--tx);font:14px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(1000px 520px at 8% -8%,var(--g1),transparent 62%),radial-gradient(800px 460px at 100% 0,var(--g2),transparent 58%),var(--bg2);background-attachment:fixed}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:9px 12px;width:100%;min-width:0;box-shadow:var(--in);transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--p);box-shadow:var(--in),0 0 0 3px var(--pl)}
@@ -28,7 +28,7 @@ h3{margin:18px 0 8px;font-size:15px}
 #side{position:fixed;left:0;top:0;bottom:0;width:clamp(190px,17vw,226px);padding:clamp(8px,1.6vh,14px) 12px;background:linear-gradient(170deg,var(--s1),var(--s2));box-shadow:8px 0 28px rgba(70,62,30,.12);display:flex;flex-direction:column;gap:clamp(8px,1.5vh,14px);overflow:hidden;z-index:30}
 @media(max-height:520px){#side{overflow:auto}}
 #side .brand,#mb{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--p);font-size:15px}#side .brand{flex:0 0 auto;flex-direction:column;text-align:center;padding:clamp(8px,1.6vh,14px) 10px;gap:clamp(4px,1vh,8px);font-size:clamp(12px,1.9vh,15px);background:linear-gradient(170deg,var(--bg),var(--s2));border-radius:22px;box-shadow:var(--sh),0 5px 0 var(--a2)}
-#side .brand img{width:auto;height:auto;max-height:clamp(40px,12vh,100px);max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(70,62,30,.18))}#mb img{height:56px;max-width:180px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(70,62,30,.18))}
+#side .brand img{width:auto;height:auto;max-height:clamp(40px,12vh,100px);max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(70,62,30,.18))}#mb img{height:36px;max-width:140px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(70,62,30,.18))}
 #menu{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:clamp(2px,.6vh,6px);padding:clamp(6px,1.2vh,12px) 10px;border-radius:22px;background:linear-gradient(170deg,#3aa96b,#1f7a43);box-shadow:var(--sh2),0 6px 0 #165c33}
 .nv{display:flex;gap:10px;align-items:center;padding:0 10px;flex:1 1 0;min-height:0;max-height:clamp(32px,6.4vh,48px);border-radius:14px;cursor:pointer;color:#fff;font-weight:700;font-size:clamp(12.5px,1.95vh,14.5px);letter-spacing:.2px;text-shadow:0 1px 2px rgba(0,0,0,.25);background:none;border:0;text-align:left;position:relative;transition:transform .12s,background .12s}
 .nv:hover{background:rgba(255,255,255,.16);transform:translateX(2px)}
@@ -39,7 +39,9 @@ h3{margin:18px 0 8px;font-size:15px}
 .nv[data-n]:not([data-n=""])::after{content:attr(data-n);margin-left:auto;background:linear-gradient(180deg,#f0707f,var(--et));color:#fff;border-radius:10px;font-size:11px;padding:0 7px;box-shadow:0 2px 0 rgba(120,20,30,.3)}
 #main{margin-left:clamp(190px,17vw,226px);padding:24px;max-width:1160px}#mb{display:none}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:8px;flex-wrap:wrap}
-.top h2{margin:0;font-size:22px;background:linear-gradient(90deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.top h2{margin:0;min-width:0;font-size:22px;background:linear-gradient(90deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.top-meta{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+#who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--mu)}
 .pv{background:var(--wa);color:var(--wt);padding:6px 12px;font-size:12px;text-align:center}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:16px;margin-bottom:22px}
 .card{--ac:var(--bd);border-radius:18px;padding:15px;background:linear-gradient(150deg,var(--bg),var(--bg2));box-shadow:var(--sh),0 5px 0 var(--ac);transition:transform .15s,box-shadow .15s}.card:hover{transform:translateY(-3px)}
@@ -73,22 +75,38 @@ tr.hot td{background:var(--er)}tr.warm td{background:var(--wa)}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fg label,.fl label{font-size:12px;color:var(--mu);display:block}
 #modal{display:none;position:fixed;inset:0;background:rgba(40,45,25,.42);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:12px;z-index:50}
 #modal .box{background:linear-gradient(165deg,var(--bg),var(--s2));border-radius:22px;padding:22px;width:100%;max-width:620px;max-height:90vh;overflow:auto;box-shadow:var(--sh2),0 6px 0 var(--a2)}#modal h3{margin-top:0}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:linear-gradient(180deg,#4a4a32,#2e3a22);color:#fff;padding:10px 20px;border-radius:24px;opacity:0;transition:.2s;pointer-events:none;z-index:60;box-shadow:0 8px 20px rgba(20,30,70,.35)}#toast.show{opacity:1}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:linear-gradient(180deg,#4a4a32,#2e3a22);color:#fff;padding:10px 20px;border-radius:24px;opacity:0;transition:.2s;pointer-events:none;z-index:60;box-shadow:0 8px 20px rgba(20,30,70,.35);max-width:92vw;text-align:center}#toast.show{opacity:1}
 .empty{text-align:center;color:var(--mu);padding:24px}
 #struk{font:12px/1.4 monospace;width:58mm;margin:0 auto;color:#000;background:#fff;padding:6px}#struk .c{text-align:center}#struk .l{display:flex;justify-content:space-between}#struk hr{border:0;border-top:1px dashed #000}
 @media print{body *{visibility:hidden}#struk,#struk *{visibility:visible}#struk{position:absolute;left:0;top:0}}
 @media(prefers-color-scheme:dark){.btn.pri{color:#fff}.btn{box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 3px 0 #0c1420,0 8px 12px rgba(0,0,0,.35)}.nv span:first-child{box-shadow:0 3px 0 #0c1420,0 6px 8px rgba(0,0,0,.3)}}
-@media(max-width:860px){#side{top:auto;bottom:0;left:0;right:0;width:auto;height:auto;flex-direction:row;padding:0 8px calc(8px + env(safe-area-inset-bottom,0px));background:none;box-shadow:none;overflow:visible;z-index:40;gap:0}
-#side .brand{display:none}#menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));width:100%;padding:6px;gap:2px;border-radius:22px;flex:none}#mb{display:flex;margin-bottom:10px}
-.nv{flex-direction:column;gap:2px;font-size:10.5px;padding:4px 2px;align-items:center;justify-content:center;text-align:center;line-height:1.1;max-height:none}.nv span:first-child{width:28px;height:28px;font-size:14px}.nv:hover{transform:none}
-.nv[data-n]:not([data-n=""])::after{position:absolute;top:0;right:4px;margin:0}
-#main{margin-left:0;padding:12px 12px 150px}.pos{grid-template-columns:1fr}.cartbox{position:static}.fg{grid-template-columns:1fr}}
+
+/* Tampilan HP / Tablet kecil agar 1 baris dock bawah & judul tidak terpotong */
+@media(max-width:860px){
+  #side{top:auto;bottom:0;left:0;right:0;width:auto;height:auto;flex-direction:row;padding:4px 8px calc(6px + env(safe-area-inset-bottom,0px));background:none;box-shadow:none;overflow:visible;z-index:40;gap:0}
+  #side .brand{display:none}
+  #menu{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;width:100%;padding:5px 6px;gap:4px;border-radius:18px;flex:none;box-shadow:var(--sh2),0 4px 0 #165c33}
+  #menu::-webkit-scrollbar{display:none}
+  #mb{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:13px}
+  .nv{flex:0 0 auto;min-width:58px;flex-direction:column;gap:2px;font-size:10px;padding:4px 6px;align-items:center;justify-content:center;text-align:center;line-height:1.15;max-height:none;border-radius:12px}
+  .nv span:first-child{width:24px;height:24px;font-size:12px;border-radius:8px}
+  .nv span:last-child{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nv:hover{transform:none}
+  .nv[data-n]:not([data-n=""])::after{position:absolute;top:1px;right:4px;margin:0;font-size:9px;padding:0 4px}
+  #main{margin-left:0;padding:10px 12px calc(84px + env(safe-area-inset-bottom,0px))}
+  .top{flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:10px}
+  .top h2{font-size:18px;line-height:1.25;width:100%}
+  .top-meta{width:100%;justify-content:space-between}
+  #who{font-size:12px;max-width:72vw}
+  .pos{grid-template-columns:1fr}.cartbox{position:static}.fg{grid-template-columns:1fr}
+  input,select,textarea{font-size:16px}.cards{gap:10px}.card{padding:12px}.card b{font-size:17px}
+}
 </style></head>
 <body>
 <div id="login"><div class="lbox"><div id="sbox" style="display:none"></div><div id="lform"><h1>Kasir Apotek</h1><div style="color:var(--mu);font-size:12px">Masuk untuk melanjutkan</div>
 <label>Username (Admin: email)</label><input id="lu" autocomplete="username"><label>Password</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
 <div id="err"></div><button class="btn pri" style="width:100%;margin-top:6px" onclick="login()">Masuk</button><div id="demo"></div></div></div></div>
-<div id="app"><div id="pv"></div><div id="side"></div><div id="main"><div id="mb"></div><div class="top"><h2 id="ttl"></h2><div><span id="who" style="color:var(--mu);margin-right:8px"></span><button class="btn sm" onclick="logout()">Keluar</button></div></div><div id="view"></div></div></div>
+<div id="app"><div id="pv"></div><div id="side"></div><div id="main"><div id="mb"></div><div class="top"><h2 id="ttl"></h2><div class="top-meta"><span id="who"></span><button class="btn sm" onclick="logout()">Keluar</button></div></div><div id="view"></div></div></div>
 <div id="modal" onclick="if(event.target===this)closeM()"></div><div id="toast"></div>
 <script type="module">
 // KONFIGURASI APLIKASI
@@ -126,7 +144,7 @@ const nearExp=pid=>{const l=batchesOf(pid).filter(b=>b.stok>0&&b.expired);return
 function alloc(p,q){const r=[];for(const b of batchesOf(p.id).filter(okB)){if(q<=0)break;const t=Math.min(b.stok,q);r.push({b:b.id,batch:b.batch,q:t});q-=t}return r}
 const price=p=>resep?Math.round(p.hargaJual*1.05):grosir&&p.hargaGrosir>0?p.hargaGrosir:p.hargaJual;
 const isAdmin=()=>me&&me.role==='admin';
-function toast(m){const t=$('#toast');t.textContent=m;t.className='show';setTimeout(()=>t.className='',2300)}
+function toast(m){const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(window._tt);window._tt=setTimeout(()=>t.className='',2600)}
 function modal(h){$('#modal').innerHTML='<div class="box">'+h+'</div>';$('#modal').style.display='flex'}
 function closeM(){$('#modal').style.display='none'}
 function ask(msg,fn){window._ask=fn;modal(`<h3>Konfirmasi</h3><p>${esc(msg)}</p><div class="row"><button class="btn" onclick="closeM()">Batal</button><button class="btn pri" onclick="closeM();_ask()">Lanjutkan</button></div>`)}
@@ -137,6 +155,9 @@ const TB={users:'app_users',products:'products',batches:'batches',sales:'sales',
 let SB=null;
 async function initSB(){
   if(SB)return;
+  if(!SUPABASE_URL||SUPABASE_URL.includes('URL_SUPABASE_ANDA')||!SUPABASE_ANON_KEY||SUPABASE_ANON_KEY.includes('ANON_KEY_ANDA')){
+    throw new Error('SUPABASE_URL dan SUPABASE_ANON_KEY belum diisi');
+  }
   const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
   SB=m.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 }
@@ -311,10 +332,10 @@ function expProd(){
     else bs.forEach(b=>L.push([...base,b.stok,...tail,b.batch,b.expired||''].map(cl).join(';')));}
   saveFile('produk-'+ymd()+'.csv','\ufeff'+L.join('\r\n'),'text/csv;charset=utf-8');closeM();
 }
-function expAll(){
+function expAll(keep){
   const t=ymd()+' '+hm();S.settings={...S.settings,lastBackup:t};
   const d={versi:1,diekspor:t,settings:S.settings,products:S.products,batches:S.batches,stockIn:S.stockIn,invoices:S.invoices,sales:S.sales,opnames:S.opnames};
-  saveFile('cadangan-apotek-'+ymd()+'.json',JSON.stringify(d,null,1),'application/json');closeM();
+  saveFile('cadangan-apotek-'+ymd()+'.json',JSON.stringify(d,null,1),'application/json');if(keep!==true)closeM();
   if(!IS_PREVIEW)putSet(S.settings).catch(()=>{});
   if(page==='pengguna')go('pengguna');
 }
@@ -351,9 +372,29 @@ function storagePanel(){
 <div style="height:14px;border-radius:10px;background:var(--bg2);box-shadow:var(--in);overflow:hidden"><div style="width:${Math.min(100,p*100)}%;min-width:${p>0?6:0}px;height:100%;background:${col};border-radius:10px"></div></div>
 <p style="color:var(--mu);font-size:12px;margin:10px 0">${sisa===null?'Perkiraan kapan penuh belum bisa dihitung karena data belum cukup (butuh minimal 14 hari).':'Dengan laju pertambahan data saat ini, penyimpanan diperkirakan mencapai 90% dalam \u00b1'+sisa+' bulan.'} Terakhir backup lengkap: <b>${esc(S.settings.lastBackup||'belum pernah')}</b>.</p>
 <div class="fg" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end"><label>Kapasitas database (MB)<input type="number" min="50" value="${g.mb}" onchange="setKuota(this.value)"></label><button class="btn" onclick="setKuota(500)">Paket Free (500 MB)</button>${IS_PREVIEW?'':'<button class="btn" onclick="refreshDb()">Segarkan ukuran dari Supabase</button>'}</div>
-<div class="row" style="justify-content:flex-start"><button class="btn pri" onclick="expAll()">Ekspor cadangan lengkap (JSON)</button><button class="btn" onclick="expProd()">Ekspor data produk (CSV)</button></div>
+<div class="row" style="justify-content:flex-start"><button class="btn pri" onclick="expAll()">Ekspor cadangan lengkap (JSON)</button><button class="btn" onclick="expProd()">Ekspor data produk (CSV)</button><button class="btn dg" onclick="fHapus()">Hapus data lama (&gt; 3 bulan)</button></div>
 <div style="margin-top:12px">${tbl(['Data','Jumlah','Ukuran (JSON)'],g.parts.map(x=>`<tr><td>${x.n}</td><td>${x.c}</td><td>${fmtB(x.b)}</td></tr>`),'')}</div>
-<p style="color:var(--mu);font-size:12px;margin:10px 0 0">${S.dbBytes?'Ukuran diambil langsung dari database Supabase (termasuk tabel sistem). ':'Angka di atas adalah perkiraan dari ukuran data di aplikasi dikali 2 (untuk indeks dan overhead database). '}Untuk memastikan, cek bagian Usage atau Reports pada dashboard Supabase proyek Anda, dan pastikan kapasitas di atas sesuai paket Free Anda. Batas tiap paket bisa berubah, jadi pastikan lagi di halaman harga Supabase. Bila database melebihi kapasitas, proyek dapat dibatasi sehingga data baru tidak bisa disimpan. Lakukan backup saat penggunaan mendekati 80%. Netlify hanya menyimpan file aplikasi, sedangkan data transaksi tersimpan di database.</p></div>`;
+<p style="color:var(--mu);font-size:12px;margin:10px 0 0">${S.dbBytes?'Ukuran diambil langsung dari database Supabase (termasuk tabel sistem). ':'Angka di atas adalah perkiraan dari ukuran data di aplikasi dikali 2 (untuk indeks dan overhead database). '}Untuk memastikan, cek bagian Usage atau Reports pada dashboard Supabase proyek Anda, dan pastikan kapasitas di atas sesuai paket Free Anda. Batas tiap paket bisa berubah, jadi pastikan lagi di halaman harga Supabase. Bila database melebihi kapasitas, proyek dapat dibatasi sehingga data baru tidak bisa disimpan. Lakukan backup saat penggunaan mendekati 80%. GitHub dan Vercel hanya menyimpan file aplikasi, sedangkan data transaksi tersimpan di database Supabase.</p></div>`;
+}
+function cutoff3(){const d=new Date(),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()-3);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return ymd(d)}
+function oldData(){
+  const c=cutoff3(),dk=x=>String(x.tanggal||'').slice(0,10),lama=a=>a.filter(x=>dk(x)<c),baru=a=>a.filter(x=>dk(x)>=c);
+  const pakai=new Set(baru(S.stockIn).map(x=>x.fakturId));
+  return{c,sales:lama(S.sales),sin:lama(S.stockIn),ops:lama(S.opnames),inv:S.invoices.filter(f=>f.lunas&&dk(f)<c&&!pakai.has(f.id)),keep:{sales:baru(S.sales).length,sin:baru(S.stockIn).length,ops:baru(S.opnames).length}};
+}
+function fHapus(){
+  const o=oldData(),n=o.sales.length+o.sin.length+o.ops.length+o.inv.length;
+  modal(`<h3>Hapus data lama</h3><p style="margin-top:0">Data yang <b>lebih lama dari 3 bulan</b> (bertanggal sebelum <b>${o.c}</b>) akan dihapus dari database. Data 3 bulan terakhir tetap aman.</p>${tbl(['Jenis data','Akan dihapus','Dipertahankan'],[['Penjualan',o.sales.length,o.keep.sales],['Stok masuk',o.sin.length,o.keep.sin],['Opname',o.ops.length,o.keep.ops],['Faktur lunas lama',o.inv.length,S.invoices.length-o.inv.length]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`),'')}
+<p style="color:var(--mu);font-size:12px">Tidak ikut dihapus: data produk, batch dan stok, akun pengguna, pengaturan, serta faktur yang belum lunas. Setelah dihapus, laporan penjualan sebelum ${o.c} tidak bisa lagi dilihat di aplikasi dan data tidak dapat dikembalikan. Ukuran database di Supabase juga bisa tidak langsung turun, karena ruang bekas data dipakai ulang oleh data baru.</p>
+${n?`<div class="row" style="justify-content:flex-start"><button class="btn pri" onclick="expAll(true)">1. Ekspor cadangan dulu</button></div><label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" style="width:auto" onchange="document.getElementById('hpsBtn').disabled=!this.checked"> Saya sudah menyimpan file cadangan</label><div class="row"><button class="btn" onclick="closeM()">Batal</button><button class="btn dg" id="hpsBtn" disabled onclick="jalankanHapus()">2. Hapus ${n} data lama</button></div>`:`<p><b>Tidak ada data yang lebih lama dari 3 bulan.</b></p><div class="row"><button class="btn" onclick="closeM()">Tutup</button></div>`}`);
+}
+async function jalankanHapus(){
+  const o=oldData(),b=document.getElementById('hpsBtn');if(b)b.disabled=true;
+  try{
+    if(IS_PREVIEW){const id=a=>new Set(a.map(x=>x.id)),a1=id(o.sales),a2=id(o.sin),a3=id(o.ops),a4=id(o.inv);S.sales=S.sales.filter(x=>!a1.has(x.id));S.stockIn=S.stockIn.filter(x=>!a2.has(x.id));S.opnames=S.opnames.filter(x=>!a3.has(x.id));S.invoices=S.invoices.filter(x=>!a4.has(x.id))}
+    else{ck(await SB.rpc('hapus_data_lama',{p_batas:o.c}));await loadAll()}
+    closeM();toast('Data lama berhasil dihapus');go('pengguna');
+  }catch(e){toast('Gagal menghapus data: '+((e&&e.message)||''));if(b)b.disabled=false}
 }
 function setPr(k){prSel=prSel===k?'':k;drawProd()}
 function drawProd(){
@@ -364,7 +405,7 @@ function drawProd(){
   const info=(ds[sel]?`<p style="color:var(--mu);font-size:12px;margin:0 0 10px">${ds[sel]}</p>`:'')+(fs?`<div class="bar" style="align-items:center"><span style="color:var(--mu)">Periode analisis</span><select style="flex:none;width:auto" onchange="setPB('hari',this.value)">${[30,60,90,180].map(v=>`<option value="${v}" ${PB.hari===v?'selected':''}>${v} hari</option>`).join('')}</select></div>`:'');
   if(sel==='exp'){
     const L=S.batches.filter(b=>b.stok>0&&b.expired&&daysTo(b.expired)<=EXP_NEAR&&prod(b.produkId)&&hit(prod(b.produkId))).sort((a,b)=>a.expired.localeCompare(b.expired));
-    $('#pl').innerHTML=info+tbl(['Obat','Batch','Expired','Sisa waktu','Stok batch','Status'],L.map(b=>{const p=prod(b.produkId),d=daysTo(b.expired);return `<tr class="${d<0?'hot':'warm'}"><td>${esc(p.nama)}</td><td>${esc(b.batch)}</td><td>${esc(b.expired)}</td><td>${d<0?'Lewat '+(-d)+' hari':d+' hari lagi'}</td><td>${b.stok} ${esc(p.satuan)}</td><td>${d<0?'<span class="tag r">Sudah expired</span>':'<span class="tag">Mendekati expired</span>'}</td></tr>`}),'Tidak ada obat expired atau mendekati expired');
+    $('#pl').innerHTML=info+tbl(['Obat','Batch','Expired','Sisa waktu','Stok batch','Status'],L.map(b=>{const p=prod(b.produkId),d=daysTo(b.expired);return `<tr class="${d<0?'hot':d<=EXP_NEAR?'warm':''}"><td>${esc(p.nama)}</td><td>${esc(b.batch)}</td><td>${esc(b.expired)}</td><td>${d<0?'Lewat '+(-d)+' hari':d+' hari lagi'}</td><td>${b.stok} ${esc(p.satuan)}</td><td>${d<0?'<span class="tag r">Sudah expired</span>':d<=EXP_NEAR?'<span class="tag">Mendekati expired</span>':'<span class="tag b">Di bawah satu tahun</span>'}</td></tr>`}),'Tidak ada obat expired atau mendekati expired');
     return;
   }
   const list=S.products.filter(p=>hit(p)&&(!sel||(fs?mvr[p.id]===sel:stSt(p)===sel)));
@@ -661,39 +702,83 @@ function drawRep(){
 /* ===== Pengguna & pengaturan ===== */
 V.pengguna=()=>`<div class="bar"><button class="btn pri" onclick="fUser()">+ Tambah kasir</button></div>${tbl(['Nama','Username','Password','Status',''],S.users.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.username)}</td><td><code>${showPw[u.id]?esc(u.password):'\u2022\u2022\u2022\u2022\u2022\u2022'}</code> <button class="btn sm" onclick="togPw('${u.id}')">${showPw[u.id]?'Sembunyikan':'Lihat'}</button></td><td>${u.aktif?'Aktif':'Nonaktif'}</td><td><button class="btn sm" onclick="fUser('${u.id}')">Ubah</button> <button class="btn sm" onclick="togUser('${u.id}')">${u.aktif?'Nonaktifkan':'Aktifkan'}</button> <button class="btn sm dg" onclick="delUser('${u.id}')">Hapus</button></td></tr>`),'Belum ada akun kasir')}
 <h3>Logo apotek</h3><div class="bar" style="align-items:center">${S.settings.logo?`<img src="${S.settings.logo}" alt="Logo" style="height:48px;border-radius:10px">`:'<span style="color:var(--mu)">Belum ada logo</span>'}<label class="btn" style="margin:0;flex:none">Pilih gambar<input type="file" accept="image/*" style="display:none" onchange="setLogo(this.files[0])"></label>${S.settings.logo?'<button class="btn dg" style="flex:none" onclick="delLogo()">Hapus logo</button>':''}</div>
-<h3>Impor data obat</h3><p style="color:var(--mu);margin-top:0">File Excel (.xlsx) atau CSV dengan header: nama, sku, kategori, satuan, stok, stokMin, hargaBeli, hargaJual, hargaGrosir, batch, expired. Kolom stok dan batch membuat batch awal. Obat dengan nama yang sama tidak dibuat ganda.</p><label class="btn" style="margin:0 0 16px;display:inline-block">Pilih file<input type="file" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="impFile(this.files[0])"></label>
+<h3>Impor data obat</h3><p style="color:var(--mu);margin-top:0">File Excel (.xlsx) atau CSV. Format ekspor Data Krisan didukung (baris judul laporan di atas tabel, harga seperti Rp3.660, expired seperti Okt-30). Kolom yang dikenali: nama, sku, kategori, jenis, satuan, stok, stok minimal, harga beli, harga grosir, harga jual, batch, expired. Stok dan expired membentuk batch awal (bernama AWAL bila kolom batch kosong). Obat yang sudah ada tidak diubah.</p><label class="btn" style="margin:0 0 16px;display:inline-block">Pilih file<input type="file" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="impFile(this.files[0])"></label>
 ${storagePanel()}
 ${setForm()}`;
 const showPw={};
 function togPw(id){showPw[id]=!showPw[id];go('pengguna')}
-const HM={nama:['nama','namaobat','namaproduk','produk'],sku:['sku','kode','kodeobat'],kategori:['kategori','golongan'],satuan:['satuan'],stok:['stok','qty','jumlah'],stokMin:['stokmin','stokminimal','minimal'],hargaBeli:['hargabeli','hargapokok','hpp','modal'],hargaJual:['hargajual','harga','hargaeceran'],hargaGrosir:['hargagrosir','grosir'],batch:['batch','nobatch','nomorbatch'],expired:['expired','exp','kedaluwarsa','tglexpired']};
+const HM={nama:['nama','namaobat','namaproduk','produk'],sku:['sku','kode','kodeobat'],kategori:['kategori','golongan'],jenis:['jenis','tipe','tipeproduk'],satuan:['satuan'],stok:['stok','stoktotal','qty','jumlah'],stokMin:['stokmin','stokminimal','minimal'],stokMax:['stokmax','stokmaksimal','maksimal'],hargaBeli:['hargabeli','hargapokok','hpp','modal'],hargaJual:['hargajual','harga','hargaeceran','hargajualppnmargin'],hargaGrosir:['hargagrosir','grosir'],leadTime:['leadtime'],batch:['batch','nobatch','nomorbatch'],expired:['expired','exp','kedaluwarsa','tglexpired','expireddate']};
 const nn=v=>{let t=String(v??'').replace(/[^\d.,-]/g,'');if(/,\d{1,2}$/.test(t))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/[.,](?=\d{3}(\D|$))/g,'');return num(t)};
-const dt=v=>{v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=v.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);return m?m[3]+'-'+p2(m[2])+'-'+p2(m[1]):''};
+const BLN={jan:0,feb:1,mar:2,apr:3,mei:4,may:4,jun:5,jul:6,agu:7,aug:7,sep:8,okt:9,oct:9,nov:10,des:11,dec:11};
+const akhirBln=(y,mo)=>y+'-'+p2(mo+1)+'-'+p2(new Date(y,mo+1,0).getDate());
+const dt=v=>{
+  v=String(v||'').trim();if(!v||v==='-')return '';
+  let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];
+  m=v.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);if(m)return m[3]+'-'+p2(m[2])+'-'+p2(m[1]);
+  m=v.match(/^([A-Za-z]{3,9})[-\s\/.]*(\d{2}|\d{4})$/);if(m&&BLN[m[1].slice(0,3).toLowerCase()]!==undefined){const y=m[2].length===2?2000+Number(m[2]):Number(m[2]);return akhirBln(y,BLN[m[1].slice(0,3).toLowerCase()])}
+  m=v.match(/^(\d{1,2})[\/-](\d{4})$/);if(m)return akhirBln(Number(m[2]),Number(m[1])-1);
+  return '';
+};
+function parseCsv(txt){
+  txt=txt.replace(/^\ufeff/,'');
+  const first=txt.split(/\r?\n/).slice(0,30).join('\n'),cnt=ch=>first.split(ch).length-1,sep=[',',';','\t'].sort((a,b)=>cnt(b)-cnt(a))[0];
+  const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<txt.length;i++){
+    const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===sep){row.push(cur);cur=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur=''}
+    else cur+=c;
+  }
+  if(cur!==''||row.length){row.push(cur);rows.push(row)}
+  return rows;
+}
+function toObjs(rows){
+  const norm=c=>String(c??'').toLowerCase().replace(/[^a-z]/g,''),known=c=>Object.values(HM).some(a=>a.includes(norm(c)));
+  const hi=rows.findIndex((r,i)=>i<40&&r.some(c=>HM.nama.includes(norm(c)))&&r.filter(known).length>=2);
+  if(hi<0)return null;
+  const hd=rows[hi].map(norm);
+  return rows.slice(hi+1).filter(r=>r.some(c=>String(c).trim())).map(r=>{const o={};hd.forEach((h,i)=>{for(const f in HM)if(HM[f].includes(h)&&o[f]===undefined)o[f]=String(r[i]??'').trim()});return o});
+}
+function buildImport(objs,ada){
+  const seen=new Set(ada.map(p=>p.nama.trim().toLowerCase())),skus=new Set(ada.map(p=>p.sku).filter(Boolean)),made=new Map(),prods=[],bats=[];let skip=0;
+  for(const r of objs){
+    if(!r.nama)continue;
+    const key=r.nama.trim().toLowerCase(),st=Math.max(0,Math.floor(nn(r.stok))),bt=(r.batch||'').trim()||'AWAL',ex=dt(r.expired),cur=made.get(key);
+    if(cur){if(st>0){const b=bats.find(x=>x.produkId===cur.id&&x.batch.toLowerCase()===bt.toLowerCase());if(b)b.stok+=st;else bats.push({produkId:cur.id,batch:bt,expired:ex,stok:st});cur.stok+=st}continue}
+    if(seen.has(key)||(r.sku&&skus.has(r.sku))){skip++;continue}
+    let jual=String(r.hargaJual||''),gro=r.hargaGrosir;
+    const pm=jual.match(/^\s*(?:Rp)?\s*([\d.]+)\s*,\s*([\d.]+)\s*$/i);if(pm&&pm[2].replace(/\./g,'').length>=3){jual=pm[1];gro=gro||pm[2]}
+    const id=uid(),p={id,nama:r.nama.trim(),sku:r.sku||'',kategori:r.kategori||'',jenis:r.jenis||'',satuan:r.satuan||'pcs',stok:st,stokMin:nn(r.stokMin),stokMax:nn(r.stokMax),hargaBeli:nn(r.hargaBeli),hargaJual:nn(jual),hargaGrosir:nn(gro),leadTime:nn(r.leadTime),expired:''};
+    prods.push(p);made.set(key,p);seen.add(key);if(r.sku)skus.add(r.sku);
+    if(st>0)bats.push({produkId:id,batch:bt,expired:ex,stok:st});
+  }
+  return{prods,bats,skip};
+}
+async function bulkSave(c,list){
+  if(!list.length)return;
+  if(!IS_PREVIEW)await initSB();
+  const t=new Date().toISOString(),recs=list.map(o=>{const d={...o},id=d.id||uid();delete d.id;return{id,data:d,updated_at:t}});
+  if(!IS_PREVIEW)for(let i=0;i<recs.length;i+=200)ck(await SB.from(TB[c]).upsert(recs.slice(i,i+200)));
+  recs.forEach(r=>{const n={...r.data,id:r.id},k=S[c].findIndex(x=>x.id===r.id);if(k<0)S[c].push(n);else S[c][k]=n});
+}
 async function impFile(f){
-  if(!f)return;let rows=[];
+  if(!f)return;let rows;
   try{
     if(/\.xlsx?$/i.test(f.name)){
       if(!window.XLSX)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-      const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
-      rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{raw:false,dateNF:'yyyy-mm-dd',defval:''});
-    }else{
-      const L=(await f.text()).split(/\r?\n/).filter(x=>x.trim()),sep=L[0].includes(';')?';':',',h=L[0].split(sep);
-      rows=L.slice(1).map(l=>{const c=l.split(sep),o={};h.forEach((k,i)=>o[k]=c[i]||'');return o});
-    }
-  }catch(e){return toast('Gagal membaca file')}
-  let n=0;
-  try{
-    for(const r0 of rows){
-      const r={};for(const k in r0){const nk=k.toLowerCase().replace(/[^a-z]/g,'');for(const f2 in HM)if(HM[f2].includes(nk))r[f2]=String(r0[k]).trim()}
-      if(!r.nama)continue;
-      let p=S.products.find(x=>x.nama.toLowerCase()===r.nama.toLowerCase()||(r.sku&&x.sku&&x.sku===r.sku));
-      const st=Math.max(0,Math.floor(nn(r.stok))),bt=r.batch||'AWAL';
-      if(!p)p=await save('products',{nama:r.nama,sku:r.sku||'',kategori:r.kategori||'',satuan:r.satuan||'pcs',stok:0,stokMin:nn(r.stokMin)||5,hargaBeli:nn(r.hargaBeli),hargaJual:nn(r.hargaJual),hargaGrosir:nn(r.hargaGrosir),expired:''});
-      if(st>0&&!S.batches.some(b=>b.produkId===p.id&&b.batch.toLowerCase()===bt.toLowerCase())){await save('batches',{produkId:p.id,batch:bt,expired:dt(r.expired),stok:st});await adj(p.id,st)}
-      n++;
-    }
-    toast(n+' baris obat diproses');go(page);
-  }catch(e){toast('Impor berhenti di tengah jalan ('+n+' baris sudah masuk)')}
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+    }else rows=parseCsv(await f.text());
+  }catch(e){return toast('Gagal membaca file: '+((e&&e.message)||''))}
+  const objs=toObjs(rows);
+  if(!objs)return toast('Baris judul kolom tidak ditemukan. Butuh kolom Nama dan minimal satu kolom lain (mis. Stok, Harga Jual).');
+  const {prods,bats,skip}=buildImport(objs,S.products);
+  if(!prods.length)return toast(skip?skip+' obat sudah ada, tidak ada yang baru':'Tidak ada data obat yang terbaca');
+  toast('Mengimpor '+prods.length+' obat...');
+  try{await bulkSave('products',prods);await bulkSave('batches',bats);toast(prods.length+' obat diimpor ('+bats.length+' batch)'+(skip?', '+skip+' dilewati karena sudah ada':''));go(page)}
+  catch(e){toast('Impor gagal: '+((e&&e.message)||'periksa koneksi dan konfigurasi Supabase'))}
 }
 function setLogo(f){
   if(!f)return;const fr=new FileReader();
@@ -758,7 +843,7 @@ try{
 if(IS_PREVIEW)$('#demo').innerHTML='<div class="demo"><b>Mode Preview Aktif.</b> Akun demo:<br>Admin — admin / admin123<br>Kasir — kasir1 / kasir123<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="quick(\'admin\')">Masuk cepat: Admin</button><button class="btn sm" onclick="quick(\'kasir\')">Masuk cepat: Kasir</button></div></div>';
 resume();
 
-Object.assign(window,{quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,qty,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,setDb,setRp,setDay,setMon,setYear,setRq,ask,cart,repMonth});
+Object.assign(window,{fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,qty,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,setDb,setRp,setDay,setMon,setYear,setRq,ask,cart,repMonth});
 Object.defineProperty(window,'repMonth',{get:()=>repMonth,set:v=>{repMonth=v}});
 Object.defineProperty(window,'cart',{get:()=>cart,set:v=>{cart=v}});
 Object.defineProperty(window,'uang',{get:()=>uang,set:v=>{uang=v}});
