@@ -62,6 +62,8 @@ h3{margin:18px 0 8px;font-size:15px}
 @media(max-width:1180px){.cards6{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){.cards6{grid-template-columns:repeat(2,minmax(0,1fr))}}.card.sel{transform:translateY(-3px);box-shadow:var(--sh2),0 5px 0 var(--p)}
 .pos{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
 .pos-catalog,.pos-cart{min-width:0}
+.bought-box{margin-top:16px;border-radius:18px;padding:14px 16px;background:linear-gradient(160deg,var(--bg),var(--bg2));box-shadow:var(--sh),0 4px 0 var(--a1)}
+.bought-box h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:12px}
 .pc{border-radius:16px;padding:12px;cursor:pointer;background:linear-gradient(160deg,var(--bg),var(--bg2));box-shadow:var(--sh),0 4px 0 var(--bd);transition:transform .12s,box-shadow .12s;border:0;position:relative;min-width:0}
 .pc:nth-child(4n+1){box-shadow:var(--sh),0 4px 0 var(--a1)}.pc:nth-child(4n+2){box-shadow:var(--sh),0 4px 0 var(--a2)}.pc:nth-child(4n+3){box-shadow:var(--sh),0 4px 0 var(--a4)}.pc:nth-child(4n+4){box-shadow:var(--sh),0 4px 0 var(--a3)}
@@ -69,7 +71,8 @@ h3{margin:18px 0 8px;font-size:15px}
 .pc .in-cart{position:absolute;top:8px;right:8px;background:var(--p);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px}
 .tag{display:inline-block;font-size:11px;padding:1px 9px;border-radius:9px;background:var(--wa);color:var(--wt);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 1px 2px rgba(70,62,30,.12)}.tag.r{background:var(--er);color:var(--et)}.tag.g{background:var(--gr);color:var(--grt)}.tag.b{background:var(--lv);color:var(--lt)}
 .cartbox{border-radius:20px;padding:16px;background:linear-gradient(160deg,var(--bg),var(--s2));box-shadow:var(--sh2),0 5px 0 var(--a2);position:sticky;top:12px;min-width:0}.cartbox h3{margin:0 0 8px}
-.ci{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--bd)}.qt{display:flex;align-items:center;gap:4px;flex:none}
+.ci{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}.ci:last-child{border-bottom:0}
+.qt{display:flex;align-items:center;gap:4px;flex:none}
 .qt button{width:28px;height:28px;border:0;background:linear-gradient(180deg,var(--bg),var(--bg2));border-radius:9px;cursor:pointer;box-shadow:0 2px 0 var(--bd),0 4px 6px rgba(70,62,30,.1)}.qt button:active{transform:translateY(2px);box-shadow:none}
 .tot{display:flex;justify-content:space-between;font-size:19px;font-weight:700;margin:10px 0}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--bd);font-size:13px;white-space:nowrap}th{color:var(--mu);font-weight:600}tr:last-child td{border-bottom:0}
@@ -121,7 +124,7 @@ tr.hot td{background:var(--er)}tr.warm td{background:var(--wa)}
 <div id="modal" onclick="if(event.target===this)closeM()"></div><div id="toast"></div>
 <script type="module">
 // KONFIGURASI APLIKASI
-const IS_PREVIEW = flase; // Ubah menjadi false SAAT DEPLOY agar mode preview & data dummy hilang dan terhubung 100% ke Supabase
+const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY agar mode preview & data dummy hilang dan terhubung 100% ke Supabase
 const SUPABASE_URL = "https://vbzgkwbwlphiutjfcpdp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_GWx0N0jHYT_raURrKFQuPg_1LoSw8qH";
 
@@ -366,12 +369,13 @@ V.kasir=()=>`<div class="pos">
   <div class="pos-catalog">
     <input id="q" placeholder="Ketik nama obat atau SKU untuk mencari..." oninput="drawGrid()">
     <div id="grid" class="grid"></div>
+    <div id="boughtList" class="bought-box"></div>
   </div>
   <div class="pos-cart">
     <div class="cartbox" id="cartbox"><h3>Pembayaran</h3><div id="cart"></div></div>
   </div>
 </div>`;
-H.kasir=()=>{drawGrid();drawCart()};
+H.kasir=()=>{drawGrid();drawBought();drawCart()};
 function drawGrid(){
   const qEl=$('#q');if(!qEl)return;
   const q=(qEl.value||'').trim().toLowerCase();
@@ -383,6 +387,18 @@ function drawGrid(){
   $('#grid').innerHTML=l.length?l.map(p=>{const ne=nearExp(p.id),e=ne&&daysTo(ne)<=90,inC=cart.find(x=>x.id===p.id);
     return `<div class="pc ${jual(p)<=0?'x':''}" onclick="addCart('${p.id}')">${inC?`<span class="in-cart">${inC.qty}x</span>`:''}<b>${esc(p.nama)}</b><small>${esc(p.satuan)} · stok ${p.stok}</small><div style="font-weight:600;margin-top:4px">${rp(resep?price(p):p.hargaJual)}</div>${p.hargaGrosir>0?`<small>Grosir ${rp(p.hargaGrosir)}</small>`:''}${stTag(p)} ${e?'<span class="tag r">Segera exp</span>':''}</div>`}).join(''):empty('Produk tidak ditemukan');
 }
+function drawBought(){
+  const bEl=$('#boughtList');if(!bEl)return;
+  if(!cart.length){
+    bEl.innerHTML='<h3><span>Obat yang dibeli</span><span style="font-size:12px;color:var(--mu);font-weight:500">0 item</span></h3><div class="empty" style="padding:10px;font-size:12px">Belum ada obat yang dipilih. Cari dan klik obat di atas untuk menambahkannya.</div>';
+    return;
+  }
+  const jml=sum(cart,'qty');
+  bEl.innerHTML=`<h3><span>Obat yang dibeli</span><span style="font-size:12px;color:var(--p);font-weight:700">${jml} item</span></h3>`+cart.map(c=>{
+    const p=prod(c.id);if(!p)return '';const pr=price(p);
+    return `<div class="ci"><div style="min-width:0;flex:1"><b>${esc(p.nama)}</b><br><small style="color:var(--mu)">${c.qty} × ${rp(pr)} = <b style="color:var(--tx)">${rp(pr*c.qty)}</b></small></div><div class="qt"><button onclick="chg('${c.id}',-1)">-</button><span>${c.qty}</span><button onclick="chg('${c.id}',1)">+</button><button onclick="chg('${c.id}',-${c.qty})">×</button></div></div>`;
+  }).join('');
+}
 const cartTotal=()=>sum(cart,c=>{const p=prod(c.id);return p?price(p)*c.qty:0})+(cart.length?biaya:0);
 function addCart(id){
   const p=prod(id),c=cart.find(x=>x.id===id);
@@ -390,13 +406,22 @@ function addCart(id){
   if((c?c.qty:0)+1>jual(p))return toast('Stok layak jual tidak cukup');
   c?c.qty++:cart.push({id,qty:1});
   if($('#q')){$('#q').value='';drawGrid()}
+  drawBought();
   drawCart();
   toast('Ditambahkan: '+p.nama);
 }
+function chg(id,d){
+  const p=prod(id),i=cart.findIndex(x=>x.id===id);if(i<0)return;
+  const nq=cart[i].qty+d;
+  if(nq<=0)cart.splice(i,1);
+  else if(nq>jual(p))return toast('Stok layak jual tidak cukup');
+  else cart[i].qty=nq;
+  drawGrid();drawBought();drawCart();
+}
 function setBiaya(v){biaya=Math.max(0,num(v));$('#tt').textContent=rp(cartTotal());setUang(uang)}
-function clearCart(){cart=[];uang=0;biaya=0;metode='Cash';grosir=false;resep=false;drawGrid();drawCart()}
+function clearCart(){cart=[];uang=0;biaya=0;metode='Cash';grosir=false;resep=false;drawGrid();drawBought();drawCart()}
 function setMetode(m){metode=m;if(m==='QRIS')uang=0;drawCart()}
-function setHarga(m){grosir=m==='grosir';resep=m==='resep';drawGrid();drawCart()}
+function setHarga(m){grosir=m==='grosir';resep=m==='resep';drawGrid();drawBought();drawCart()}
 function setUang(v){uang=num(v);const k=$('#kmb');if(k)k.textContent=rp(Math.max(0,uang-cartTotal()))}
 function drawCart(){
   const t=cartTotal(),cEl=$('#cart'),jmlItem=sum(cart,'qty'),sub=sum(cart,c=>{const p=prod(c.id);return p?price(p)*c.qty:0});
@@ -959,7 +984,7 @@ try{
 if(IS_PREVIEW)$('#demo').innerHTML='<div class="demo"><b>Mode Preview Aktif.</b> Akun demo:<br>Admin — admin / admin123<br>Kasir — kasir1 / kasir123<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="quick(\'admin\')">Masuk cepat: Admin</button><button class="btn sm" onclick="quick(\'kasir\')">Masuk cepat: Kasir</button></div></div>';
 resume();
 
-Object.assign(window,{fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,jumpDb,setRp,setDay,setMon,setYear,setRq,ask,cart,repMonth});
+Object.assign(window,{fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,chg,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,jumpDb,setRp,setDay,setMon,setYear,setRq,ask,cart,repMonth});
 Object.defineProperty(window,'repMonth',{get:()=>repMonth,set:v=>{repMonth=v}});
 Object.defineProperty(window,'cart',{get:()=>cart,set:v=>{cart=v}});
 Object.defineProperty(window,'uang',{get:()=>uang,set:v=>{uang=v}});
