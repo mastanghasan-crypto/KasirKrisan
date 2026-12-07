@@ -15,12 +15,13 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--p);box-shad
 input[type=checkbox]{box-shadow:none}
 h3{margin:18px 0 8px;font-size:15px}
 .btn{border:1px solid var(--bd);background:linear-gradient(180deg,var(--bg),var(--bg2));border-radius:12px;padding:8px 14px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 3px 0 var(--bd),0 8px 12px rgba(70,62,30,.09);transition:transform .1s,box-shadow .1s,filter .1s}
-.btn:hover{transform:translateY(-1px);color:var(--p)}
-.btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--bd),0 1px 2px rgba(70,62,30,.12)}
+.btn:hover:not(:disabled){transform:translateY(-1px);color:var(--p)}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 var(--bd),0 1px 2px rgba(70,62,30,.12)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.pri{background:linear-gradient(180deg,#58c98a,#2f9e5c);color:#fff;border:0;text-shadow:0 1px 1px rgba(0,0,0,.18);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 4px 0 var(--pd),0 10px 16px rgba(47,158,92,.32)}
-.btn.pri:hover{color:#fff;filter:brightness(1.06)}.btn.pri:active{box-shadow:0 0 0 var(--pd),0 2px 4px rgba(47,158,92,.3)}
-.btn.dg{color:var(--et);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 3px 0 var(--er),0 8px 12px rgba(180,40,60,.08)}.btn.dg:hover{color:var(--et)}
-.btn.sm{padding:3px 8px;font-size:11px;border-radius:9px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 0 var(--bd),0 5px 8px rgba(70,62,30,.08)}.btn.sm:active{transform:translateY(2px)}
+.btn.pri:hover:not(:disabled){color:#fff;filter:brightness(1.06)}.btn.pri:active:not(:disabled){box-shadow:0 0 0 var(--pd),0 2px 4px rgba(47,158,92,.3)}
+.btn.dg{color:var(--et);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 3px 0 var(--er),0 8px 12px rgba(180,40,60,.08)}.btn.dg:hover:not(:disabled){color:var(--et)}
+.btn.sm{padding:3px 8px;font-size:11px;border-radius:9px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 0 var(--bd),0 5px 8px rgba(70,62,30,.08)}.btn.sm:active:not(:disabled){transform:translateY(2px)}
 #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
 .lbox{width:100%;max-width:370px;border-radius:24px;padding:30px;background:linear-gradient(160deg,var(--gl),var(--s2));box-shadow:var(--sh2)}
 .lbox h1{margin:0 0 4px;font-size:23px;background:linear-gradient(90deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}.lbox label{display:block;margin-top:12px;font-size:12px;color:var(--mu)}
@@ -85,7 +86,10 @@ tr.hot td{background:var(--er)}tr.warm td{background:var(--wa)}
 .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;align-items:start}
 .fg > label,.fg > div,.fl > label{font-size:12px;color:var(--mu);display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%;overflow:hidden}
 #modal{display:none;position:fixed;inset:0;background:rgba(40,45,25,.42);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:12px;z-index:50}
-#modal .box{background:linear-gradient(165deg,var(--bg),var(--s2));border-radius:22px;padding:22px;width:100%;max-width:620px;max-height:90vh;overflow:auto;box-shadow:var(--sh2),0 6px 0 var(--a2)}#modal h3{margin-top:0}
+#modal .box{background:linear-gradient(165deg,var(--bg),var(--s2));border-radius:22px;padding:22px;width:100%;max-width:700px;max-height:90vh;overflow:auto;box-shadow:var(--sh2),0 6px 0 var(--a2)}
+#modal .box .tw{max-height:240px;overflow:auto;padding:4px 8px;border-radius:14px}
+#modal .box th,#modal .box td{padding:6px 5px;font-size:11px}
+#modal h3{margin-top:0}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:linear-gradient(180deg,#4a4a32,#2e3a22);color:#fff;padding:10px 20px;border-radius:24px;opacity:0;transition:.18s;pointer-events:none;z-index:60;box-shadow:0 8px 20px rgba(20,30,70,.35);max-width:92vw;text-align:center}#toast.show{opacity:1}
 .empty{text-align:center;color:var(--mu);padding:24px}
 #struk{font:12px/1.4 monospace;width:58mm;margin:0 auto;color:#000;background:#fff;padding:6px}#struk .c{text-align:center}#struk .l{display:flex;justify-content:space-between}#struk hr{border:0;border-top:1px dashed #000}
@@ -275,6 +279,17 @@ async function save(c,o){
   const n={...data,id},i=S[c].findIndex(x=>x.id===id);if(i<0)S[c].push(n);else S[c][i]=n;return n;
 }
 async function remove(c,id){if(!IS_PREVIEW)ck(await SB.from(TB[c]).delete().eq('id',id));S[c]=S[c].filter(x=>x.id!==id)}
+async function removeMany(c,ids){
+  if(!ids.length)return;
+  if(!IS_PREVIEW){
+    await initSB();
+    for(let i=0;i<ids.length;i+=100){
+      ck(await SB.from(TB[c]).delete().in('id',ids.slice(i,i+100)));
+    }
+  }
+  const delSet=new Set(ids);
+  S[c]=S[c].filter(x=>!delSet.has(x.id));
+}
 async function patchDoc(c,id,patch){if(!IS_PREVIEW)ck(await SB.rpc('gabung_data',{p_tabel:TB[c],p_id:id,p_patch:patch}))}
 async function adj(pid,d){
   if(!IS_PREVIEW)ck(await SB.rpc('ubah_stok',{p_tabel:'products',p_id:pid,p_delta:d}));
@@ -557,29 +572,32 @@ async function hapusSatuObat(pid){
   const p=prod(pid);if(!p)return;
   ask(`Hapus obat "${p.nama}" beserta seluruh batch-nya? Data di aplikasi dan Supabase akan ikut terhapus.`,async()=>{
     try{
-      for(const b of S.batches.filter(x=>x.produkId===pid))await remove('batches',b.id);
+      const bids=S.batches.filter(x=>x.produkId===pid).map(x=>x.id);
+      await removeMany('batches',bids);
       await remove('products',pid);
-      toast('Obat dihapus');go('pengguna');
+      toast('Obat dihapus');fHapusObat();
     }catch(e){toast('Gagal menghapus obat: '+((e&&e.message)||''))}
   });
 }
 function fHapusObat(){
   const nObat=S.products.length,nBatch=S.batches.length;
-  modal(`<h3>Hapus data obat</h3><p style="margin-top:0">Tindakan ini akan menghapus data obat dan batch dari aplikasi serta otomatis menghapusnya di <b>Supabase</b>.</p>
+  modal(`<h3>Hapus data obat</h3><p style="margin-top:0">Menghapus data obat dan batch dari aplikasi sekaligus menghapus otomatis di <b>Supabase</b>.</p>
 <div class="cards" style="margin-bottom:12px"><div class="card c3"><small>Total produk obat</small><b>${nObat}</b></div><div class="card c4"><small>Total batch obat</small><b>${nBatch}</b></div></div>
 ${nObat?`<div class="row" style="justify-content:flex-start;margin-bottom:10px"><button type="button" class="btn pri" onclick="expAll(true)">1. Ekspor cadangan dulu (disarankan)</button></div>
-<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" style="width:auto" onchange="document.getElementById('hpsAllObatBtn').disabled=!this.checked"> Saya mengerti seluruh data obat &amp; batch akan dihapus permanen</label>
+<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="chkHpsAllObat" type="checkbox" style="width:auto" onchange="document.getElementById('hpsAllObatBtn').disabled=!this.checked"> Saya mengerti seluruh data obat &amp; batch akan dihapus permanen</label>
 <div class="row" style="justify-content:flex-start;margin-top:0"><button type="button" class="btn dg" id="hpsAllObatBtn" disabled onclick="jalankanHapusObat()">2. Hapus semua (${nObat} obat)</button></div>
 <h4 style="margin:14px 0 6px">Atau hapus satu per satu</h4>
-<div style="max-height:220px;overflow:auto">${tbl(['Nama obat','SKU','Stok','Aksi'],[...S.products].sort((a,b)=>a.nama.localeCompare(b.nama)).map(p=>`<tr><td>${esc(p.nama)}</td><td>${esc(p.sku||'-')}</td><td>${p.stok} ${esc(p.satuan||'')}</td><td><button type="button" class="btn sm dg" onclick="hapusSatuObat('${p.id}')">Hapus</button></td></tr>`),'')}</div>`:'<p><b>Belum ada data obat tersimpan.</b></p>'}
+${tbl(['Nama obat','SKU','Stok','Aksi'],[...S.products].sort((a,b)=>a.nama.localeCompare(b.nama)).map(p=>`<tr><td>${esc(p.nama)}</td><td>${esc(p.sku||'-')}</td><td>${p.stok} ${esc(p.satuan||'')}</td><td><button type="button" class="btn sm dg" onclick="hapusSatuObat('${p.id}')">Hapus</button></td></tr>`),'')}`:'<p><b>Belum ada data obat tersimpan.</b></p>'}
 <div class="row"><button type="button" class="btn" onclick="closeM()">Tutup</button></div>`);
 }
 async function jalankanHapusObat(){
   const btn=document.getElementById('hpsAllObatBtn');if(btn)btn.disabled=true;
   try{
-    for(const b of [...S.batches])await remove('batches',b.id);
-    for(const p of [...S.products])await remove('products',p.id);
-    closeM();toast('Semua data obat berhasil dihapus');go('pengguna');
+    const batchIds=S.batches.map(b=>b.id);
+    const prodIds=S.products.map(p=>p.id);
+    await removeMany('batches',batchIds);
+    await removeMany('products',prodIds);
+    closeM();toast(`Semua data obat (${prodIds.length} obat & ${batchIds.length} batch) berhasil dihapus`);go('pengguna');
   }catch(e){
     toast('Gagal menghapus semua obat: '+((e&&e.message)||''));
     if(btn)btn.disabled=false;
