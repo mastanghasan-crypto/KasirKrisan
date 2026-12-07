@@ -403,7 +403,7 @@ function drawGrid(){
   const qEl=$('#q');if(!qEl)return;
   const q=(qEl.value||'').trim().toLowerCase();
   if(!q){
-    $('#grid').innerHTML='<div class="empty" style="grid-column:1/-1;padding:12px;font-size:12px">Ketik nama obat atau SKU pada kolom pencarian di atas untuk menampilkan obat.</div>';
+    $('#grid').innerHTML='';
     return;
   }
   const l=S.products.filter(p=>(p.nama+' '+(p.sku||'')).toLowerCase().includes(q));
