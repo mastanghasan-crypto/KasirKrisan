@@ -553,6 +553,38 @@ async function jalankanHapus(){
     closeM();toast('Data lama berhasil dihapus');go('pengguna');
   }catch(e){toast('Gagal menghapus data: '+((e&&e.message)||''));if(b)b.disabled=false}
 }
+async function hapusSatuObat(pid){
+  const p=prod(pid);if(!p)return;
+  ask(`Hapus obat "${p.nama}" beserta seluruh batch-nya? Data di aplikasi dan Supabase akan ikut terhapus.`,async()=>{
+    try{
+      for(const b of S.batches.filter(x=>x.produkId===pid))await remove('batches',b.id);
+      await remove('products',pid);
+      toast('Obat dihapus');go('pengguna');
+    }catch(e){toast('Gagal menghapus obat: '+((e&&e.message)||''))}
+  });
+}
+function fHapusObat(){
+  const nObat=S.products.length,nBatch=S.batches.length;
+  modal(`<h3>Hapus data obat</h3><p style="margin-top:0">Tindakan ini akan menghapus data obat dan batch dari aplikasi serta otomatis menghapusnya di <b>Supabase</b>.</p>
+<div class="cards" style="margin-bottom:12px"><div class="card c3"><small>Total produk obat</small><b>${nObat}</b></div><div class="card c4"><small>Total batch obat</small><b>${nBatch}</b></div></div>
+${nObat?`<div class="row" style="justify-content:flex-start;margin-bottom:10px"><button type="button" class="btn pri" onclick="expAll(true)">1. Ekspor cadangan dulu (disarankan)</button></div>
+<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" style="width:auto" onchange="document.getElementById('hpsAllObatBtn').disabled=!this.checked"> Saya mengerti seluruh data obat &amp; batch akan dihapus permanen</label>
+<div class="row" style="justify-content:flex-start;margin-top:0"><button type="button" class="btn dg" id="hpsAllObatBtn" disabled onclick="jalankanHapusObat()">2. Hapus semua (${nObat} obat)</button></div>
+<h4 style="margin:14px 0 6px">Atau hapus satu per satu</h4>
+<div style="max-height:220px;overflow:auto">${tbl(['Nama obat','SKU','Stok','Aksi'],[...S.products].sort((a,b)=>a.nama.localeCompare(b.nama)).map(p=>`<tr><td>${esc(p.nama)}</td><td>${esc(p.sku||'-')}</td><td>${p.stok} ${esc(p.satuan||'')}</td><td><button type="button" class="btn sm dg" onclick="hapusSatuObat('${p.id}')">Hapus</button></td></tr>`),'')}</div>`:'<p><b>Belum ada data obat tersimpan.</b></p>'}
+<div class="row"><button type="button" class="btn" onclick="closeM()">Tutup</button></div>`);
+}
+async function jalankanHapusObat(){
+  const btn=document.getElementById('hpsAllObatBtn');if(btn)btn.disabled=true;
+  try{
+    for(const b of [...S.batches])await remove('batches',b.id);
+    for(const p of [...S.products])await remove('products',p.id);
+    closeM();toast('Semua data obat berhasil dihapus');go('pengguna');
+  }catch(e){
+    toast('Gagal menghapus semua obat: '+((e&&e.message)||''));
+    if(btn)btn.disabled=false;
+  }
+}
 function setPr(k){prSel=prSel===k?'':k;drawProd()}
 function drawProd(){
   const qEl=$('#pq');if(!qEl)return;
@@ -860,7 +892,7 @@ function drawRep(){
 /* ===== Pengguna & pengaturan ===== */
 V.pengguna=()=>`<div class="bar"><button type="button" class="btn pri" onclick="fUser()">+ Tambah kasir</button></div>${tbl(['Nama','Username','Password','Status',''],S.users.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.username)}</td><td><code>${showPw[u.id]?esc(u.password):'••••••'}</code> <button type="button" class="btn sm" onclick="togPw('${u.id}')">${showPw[u.id]?'Sembunyikan':'Lihat'}</button></td><td>${u.aktif?'Aktif':'Nonaktif'}</td><td><button type="button" class="btn sm" onclick="fUser('${u.id}')">Ubah</button> <button type="button" class="btn sm" onclick="togUser('${u.id}')">${u.aktif?'Nonaktifkan':'Aktifkan'}</button> <button type="button" class="btn sm dg" onclick="delUser('${u.id}')">Hapus</button></td></tr>`),'Belum ada akun kasir')}
 <h3>Logo apotek</h3><div class="bar" style="align-items:center">${S.settings.logo?`<img src="${S.settings.logo}" alt="Logo" style="height:48px;border-radius:10px">`:'<span style="color:var(--mu)">Belum ada logo</span>'}<label class="btn" style="margin:0;flex:none">Pilih gambar<input type="file" accept="image/*" style="display:none" onchange="setLogo(this.files[0])"></label>${S.settings.logo?'<button type="button" class="btn dg" style="flex:none" onclick="delLogo()">Hapus logo</button>':''}</div>
-<h3>Impor data obat</h3><p style="color:var(--mu);margin-top:0">File Excel (.xlsx) atau CSV.</p><label class="btn" style="margin:0 0 16px;display:inline-block">Pilih file<input type="file" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="impFile(this.files[0])"></label>
+<h3>Impor &amp; kelola data obat</h3><p style="color:var(--mu);margin-top:0">File Excel (.xlsx) atau CSV, atau hapus data obat yang sudah masuk.</p><div class="bar" style="margin-bottom:16px"><label class="btn" style="margin:0;flex:none">Pilih file<input type="file" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="impFile(this.files[0])"></label><button type="button" class="btn dg" style="flex:none" onclick="fHapusObat()">Hapus data obat</button></div>
 ${storagePanel()}
 ${setForm()}`;
 const showPw={};
@@ -1002,7 +1034,7 @@ try{
   }
 }catch(e){}
 
-Object.assign(window,{fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,chg,setItemMode,setItemDisc,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,jumpDb,setRp,setDay,setMon,setYear,setRq,ask});
+Object.assign(window,{fHapusObat,jalankanHapusObat,hapusSatuObat,fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,chg,setItemMode,setItemDisc,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,jumpDb,setRp,setDay,setMon,setYear,setRq,ask});
 Object.defineProperty(window,'repMonth',{get:()=>repMonth,set:v=>{repMonth=v}});
 Object.defineProperty(window,'cart',{get:()=>cart,set:v=>{cart=v}});
 Object.defineProperty(window,'uang',{get:()=>uang,set:v=>{uang=v}});
