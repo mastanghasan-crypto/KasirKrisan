@@ -459,7 +459,7 @@ function drawBought(){
   const jml=sum(cart,'qty');
   bEl.innerHTML=`<h3><span>Obat yang dibeli</span><span style="font-size:12px;color:var(--p);font-weight:700">${jml} item</span></h3>`+cart.map(c=>{
     const p=prod(c.id);if(!p)return '';const pr=itemPrice(p,c),pm=c.priceMode||'default';
-    return `<div class="ci"><div style="min-width:0;flex:1"><b>${esc(p.nama)}</b><br><small style="color:var(--mu)">${c.qty} × ${rp(pr)} = <b style="color:var(--tx)">${rp(pr*c.qty)}</b></small><div class="ci-meta"><select onchange="setItemMode('${c.id}',this.value)"><option value="default" ${pm==='default'?'selected':''}>Ikut default</option><option value="eceran" ${pm==='eceran'?'selected':''}>Eceran</option>${p.hargaGrosir>0?`<option value="grosir" ${pm==='grosir'?'selected':''}>Grosir (${rp(p.hargaGrosir)})</option>`:''}<option value="resep" ${pm==='resep'?'selected':''}>Resep +5%</option><option value="diskon" ${pm==='diskon'?'selected':''}>Diskon (%)</option></select>${pm==='diskon'?`<input type="number" min="0" max="100" placeholder="%" value="${num(c.diskon)||''}" oninput="setItemDisc('${c.id}',this.value)" style="width:66px">`:''}</div></div><div class="qt"><button type="button" onclick="chg('${c.id}',-1)">-</button><span>${c.qty}</span><button type="button" onclick="chg('${c.id}',1)">+</button><button type="button" onclick="chg('${c.id}',-${c.qty})">×</button></div></div>`;
+    return `<div class="ci"><div style="min-width:0;flex:1"><b>${esc(p.nama)}</b><br><small style="color:var(--mu)">${c.qty} × ${rp(pr)} = <b style="color:var(--tx)">${rp(pr*c.qty)}</b></small><div class="ci-meta"><select onchange="setItemMode('${c.id}',this.value)"><option value="default" ${pm==='default'?'selected':''}>Ikut default</option><option value="eceran" ${pm==='eceran'?'selected':''}>Eceran</option>${p.hargaGrosir>0?`<option value="grosir" ${pm==='grosir'?'selected':''}>Grosir (${rp(p.hargaGrosir)})</option>`:''}<option value="resep" ${pm==='resep'?'selected':''}>Resep +5%</option><option value="diskon" ${pm==='diskon'?'selected':''}>Diskon (%)</option></select>${pm==='diskon'?`<input type="number" min="0" max="100" placeholder="%" value="${num(c.diskon)||''}" oninput="setItemDisc('${c.id}',this.value)" style="width:66px">`:''}</div></div><div class="qt"><button type="button" onclick="chg('${c.id}',-1)">-</button><input type="number" inputmode="numeric" min="1" value="${c.qty}" onfocus="this.select()" onchange="setQty('${c.id}',this.value)" onkeydown="if(event.key==='Enter')this.blur()" style="width:58px;text-align:center;padding:4px 6px"><button type="button" onclick="chg('${c.id}',1)">+</button><button type="button" onclick="chg('${c.id}',-${c.qty})">×</button></div></div>`;
   }).join('');
 }
 function setItemMode(id,m){const c=cart.find(x=>x.id===id);if(!c)return;c.priceMode=m;if(m==='diskon'&&!c.diskon)c.diskon=10;drawBought();drawCart()}
@@ -529,7 +529,7 @@ function showStruk(id){const s=S.sales.find(x=>x.id===id),c=cfg();modal(`<div st
 
 /* ===== Produk ===== */
 const EXP_NEAR=90;
-V.produk=()=>`<div class="cards cards6">${(()=>{const c={aman:0,menipis:0,habis:0};S.products.forEach(p=>c[stSt(p)]++);const mv=moving().r,n=k=>S.products.filter(p=>mv[p.id]===k).length,ex=S.batches.filter(b=>b.stok>0&&b.expired&&daysTo(b.expired)<=EXP_DAYS&&prod(b.produkId)).length;return [['aman','Stok aman',c.aman,'c2'],['menipis','Stok menipis',c.menipis,'c4'],['habis','Stok habis',c.habis,'c3'],['exp','Expired / mendekati expired',ex,'c5'],['fast','Fast moving',n('fast'),'c1'],['slow','Slow moving',n('slow'),'c6']].map(([k,t,v,cl])=>`<div class="card clk ${cl}${prSel===k?' sel':''}" id="prc_${k}" onclick="setPr('${k}')"><small>${t}</small><b>${v}</b></div>`).join('')})()}</div><div class="bar"><input id="pq" placeholder="Cari produk" oninput="drawProd()">${isAdmin()?'<button type="button" class="btn pri" onclick="fProd()">+ Tambah</button><button type="button" class="btn" onclick="fExport()">Ekspor</button>':''}</div><div id="pl"></div>`;
+V.produk=()=>`<div class="cards cards6">${(()=>{const c={aman:0,menipis:0,habis:0};S.products.forEach(p=>c[stSt(p)]++);const mv=moving().r,n=k=>S.products.filter(p=>mv[p.id]===k).length,ex=S.batches.filter(b=>b.stok>0&&b.expired&&daysTo(b.expired)<=EXP_DAYS&&prod(b.produkId)).length;return [['aman','Stok aman',c.aman,'c2'],['menipis','Stok menipis',c.menipis,'c4'],['habis','Stok habis',c.habis,'c3'],['exp','Expired / mendekati expired',ex,'c5'],['fast','Fast moving',n('fast'),'c1'],['slow','Slow moving',n('slow'),'c6']].map(([k,t,v,cl])=>`<div class="card clk ${cl}${prSel===k?' sel':''}" id="prc_${k}" onclick="setPr('${k}')"><small>${t}</small><b>${v}</b></div>`).join('')})()}</div><div class="bar"><input id="pq" placeholder="Cari produk" oninput="drawProd()">${isAdmin()?'<button type="button" class="btn pri" onclick="fProd()">+ Tambah</button><button type="button" class="btn" onclick="fExport()">Ekspor</button><button type="button" class="btn" onclick="fDedup()">Gabungkan ganda</button>':''}</div><div id="pl"></div>`;
 H.produk=()=>drawProd();
 async function saveFile(nama,teks,mime){
   try{const b=new Blob([teks],{type:mime}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nama;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}catch(e){toast('Gagal membuat file')}
@@ -663,7 +663,7 @@ function fProd(id){
   modal(`<h3>${id?'Ubah':'Tambah'} produk</h3><div class="fg">`+[['nama','Nama','text'],['sku','SKU','text'],['kategori','Kategori','text'],['satuan','Satuan','text'],['stokMin','Stok minimal','number'],['hargaBeli','Harga beli','number'],['hargaJual','Harga jual eceran','number'],['hargaGrosir','Harga grosir (0 = tidak ada)','number'],['leadTime','Lead time pemasok (hari, 0 = default)','number'],...(id?[]:[['batch','Batch awal','text'],['expired','Expired batch awal','date'],['stok','Stok awal','number']])].map(([k,l,t])=>`<label>${l}<input id="f_${k}" type="${t}" value="${esc(p[k])}"></label>`).join('')+`</div><div class="row"><button type="button" class="btn" onclick="closeM()">Batal</button><button type="button" class="btn pri" onclick="sProd('${id||''}')">Simpan</button></div>`);
 }
 async function sProd(id){
-  const g=k=>$('#f_'+k).value.trim();if(!g('nama'))return toast('Nama produk wajib diisi');
+  const g=k=>$('#f_'+k).value.trim();if(!g('nama'))return toast('Nama produk wajib diisi');if(dupNama(g('nama'),id))return toast('Obat dengan nama ini sudah ada di daftar produk');
   const o={nama:g('nama'),sku:g('sku'),kategori:g('kategori'),satuan:g('satuan'),stok:id?prod(id).stok:Math.max(0,Math.floor(num(g('stok')))),stokMin:num(g('stokMin')),hargaBeli:num(g('hargaBeli')),hargaJual:num(g('hargaJual')),hargaGrosir:num(g('hargaGrosir')),leadTime:num(g('leadTime')),expired:''};
   if(id)o.id=id;try{const r=await save('products',o);if(!id&&o.stok>0)await save('batches',{produkId:r.id,batch:g('batch')||'AWAL',expired:g('expired'),stok:o.stok});closeM();toast('Produk disimpan');go('produk')}catch(e){toast('Gagal menyimpan produk')}
 }
@@ -730,9 +730,9 @@ function fillFk(pre){
   if(f){if(!$('#'+pre+'_pbf').value)$('#'+pre+'_pbf').value=f.pbf;if(!$('#'+pre+'_jt').value)$('#'+pre+'_jt').value=f.jatuhTempo||''}
 }
 function hitP(p){const g=k=>num($('#'+p+'_'+k).value),h=g('h'),d=g('d'),x=g('x'),q=g('q'),bl=g('bl');const hp=Math.round(h*(1-d/100)*(1+x/100)*100)/100;return{h,d,x,q,bl,hp,st:Math.round(hp*q+bl)}}
-function calcP(p){const r=hitP(p);$('#'+p+'_hp').value=rpd(r.hp);$('#'+p+'_st').value=rp(r.st)}
-V.stokin=()=>siFields('si',{tanggal:ymd(),produkId:'',batch:'',expired:'',qty:'',satuan:'pcs',hargaBeli:'',diskon:0,pajak:11,hargaPokok:0,biayaLain:0,subtotal:0})+`<div class="row" style="margin:12px 0 16px">${isAdmin()?'<button type="button" class="btn" onclick="expStokIn()">Ekspor riwayat</button>':''}<button type="button" class="btn pri" onclick="sStokIn()">Simpan stok masuk</button></div>`+tbl(['Tanggal','Faktur','Produk','Batch','Exp','Qty','Harga beli','Diskon','Pajak','Harga pokok','Biaya lain','Sub total',''],[...(isAdmin()?S.stockIn:S.stockIn.filter(x=>x.dibuat===ymd()&&x.shift===shiftNow))].sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(x=>{const f=S.invoices.find(i=>i.id===x.fakturId);return `<tr><td>${esc(x.tanggal)}</td><td>${f?esc(f.noFaktur)+'<br><small style="color:var(--mu)">'+esc(f.pbf)+'</small>':'-'}</td><td class="prod-name">${esc(x.nama)}</td><td>${esc(x.batch||'-')}</td><td>${esc(x.expired||'-')}</td><td>+${x.qty} ${esc(x.satuan||'')}</td><td>${rpd(x.hargaBeli)}</td><td>${num(x.diskon)}%</td><td>${num(x.pajak)}%</td><td>${rpd(x.hargaPokok)}</td><td>${rp(x.biayaLain)}</td><td>${rp(x.subtotal)}</td><td>${isAdmin()?`<button type="button" class="btn sm" onclick="fSI('${x.id}')">Ubah</button> <button type="button" class="btn sm dg" onclick="delSI('${x.id}')">Hapus</button>`:''}</td></tr>`}),'Belum ada stok masuk');
-function sStokIn(){return saveSI('si','')}
+function calcP(p){const r=hitP(p);$('#'+p+'_hp').value=rpd(r.hp);$('#'+p+'_st').value=rp(r.st);if(typeof siSum==='function'&&$('#si_sum'))siSum()}
+V.stokin=()=>siForm()+`<div class="row" style="margin:12px 0 16px">${isAdmin()?'<button type="button" class="btn" onclick="expStokIn()">Ekspor riwayat</button>':''}<button type="button" class="btn pri" onclick="sStokIn()">Simpan stok masuk</button></div>`+tbl(['Tanggal','Faktur','Produk','Batch','Exp','Qty','Harga beli','Diskon','Pajak','Harga pokok','Biaya lain','Sub total',''],[...(isAdmin()?S.stockIn:S.stockIn.filter(x=>x.dibuat===ymd()&&x.shift===shiftNow))].sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map(x=>{const f=S.invoices.find(i=>i.id===x.fakturId);return `<tr><td>${esc(x.tanggal)}</td><td>${f?esc(f.noFaktur)+'<br><small style="color:var(--mu)">'+esc(f.pbf)+'</small>':'-'}</td><td class="prod-name">${esc(x.nama)}</td><td>${esc(x.batch||'-')}</td><td>${esc(x.expired||'-')}</td><td>+${x.qty} ${esc(x.satuan||'')}</td><td>${rpd(x.hargaBeli)}</td><td>${num(x.diskon)}%</td><td>${num(x.pajak)}%</td><td>${rpd(x.hargaPokok)}</td><td>${rp(x.biayaLain)}</td><td>${rp(x.subtotal)}</td><td>${isAdmin()?`<button type="button" class="btn sm" onclick="fSI('${x.id}')">Ubah</button> <button type="button" class="btn sm dg" onclick="delSI('${x.id}')">Hapus</button>`:''}</td></tr>`}),'Belum ada stok masuk');
+function sStokIn(){return saveSIMulti()}
 async function undoIn(x){
   const b=S.batches.find(i=>i.produkId===x.produkId&&i.batch.toLowerCase()===String(x.batch||'').toLowerCase());
   if(!b||b.stok<x.qty)throw new Error('terpakai');
@@ -764,6 +764,122 @@ async function saveSI(pre,id){
   }catch(err){toast(err&&err.message==='terpakai'?'Stok batch ini sudah terpakai, tidak bisa diubah':'Gagal menyimpan')}
 }
 function delSI(id){const x=S.stockIn.find(i=>i.id===id);ask('Hapus catatan stok masuk ini? Stok batch akan dikurangi.',async()=>{try{await undoIn(x);await remove('stockIn',id);go('stokin')}catch(err){toast(err&&err.message==='terpakai'?'Stok batch ini sudah terpakai, tidak bisa dihapus':'Gagal menghapus')}})}
+
+/* ===== Duplikat produk ===== */
+const normN=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+const dupNama=(n,exId)=>S.products.find(p=>p.id!==exId&&normN(p.nama)===normN(n));
+function dupGroups(){const m={};S.products.forEach(p=>{(m[normN(p.nama)]=m[normN(p.nama)]||[]).push(p)});return Object.values(m).filter(g=>g.length>1)}
+function fDedup(){
+  const gs=dupGroups();if(!gs.length)return toast('Tidak ada data obat ganda');
+  modal(`<h3>Gabungkan obat ganda</h3><p style="margin-top:0">Ditemukan <b>${gs.length}</b> nama obat yang tercatat lebih dari satu kali. Batch dan stoknya digabung ke satu data, data ganda dihapus.</p><div style="max-height:260px;overflow:auto;font-size:13px">${gs.map(g=>`<div style="padding:4px 0;border-bottom:1px solid var(--bd)"><b>${esc(g[0].nama)}</b> — ${g.length} data</div>`).join('')}</div><div class="row"><button type="button" class="btn" onclick="closeM()">Batal</button><button type="button" class="btn pri" onclick="jalankanDedup()">Gabungkan</button></div>`);
+}
+async function jalankanDedup(){
+  toast('Menggabungkan...');let n=0;
+  try{
+    for(const g of dupGroups()){
+      const st=p=>sum(batchesOf(p.id),'stok'),sorted=[...g].sort((a,b)=>(st(b)-st(a))||(batchesOf(b.id).length-batchesOf(a.id).length)||((b.sku?1:0)-(a.sku?1:0))),kid=sorted[0].id;
+      for(const d of sorted.slice(1)){
+        for(const b of batchesOf(d.id)){
+          const same=S.batches.find(x=>x.produkId===kid&&x.batch.toLowerCase()===b.batch.toLowerCase());
+          if(same){if(b.stok)await adjB(same.id,b.stok);await remove('batches',b.id)}
+          else await save('batches',{...b,produkId:kid});
+        }
+        for(const x of S.stockIn.filter(x=>x.produkId===d.id))await save('stockIn',{...x,produkId:kid});
+        if(d.stok)await adj(kid,d.stok);
+        const k=prod(kid),patch={};['sku','kategori','satuan'].forEach(f=>{if(!k[f]&&d[f])patch[f]=d[f]});
+        if(Object.keys(patch).length)await save('products',{...k,...patch});
+        await remove('products',d.id);n++;
+      }
+    }
+    closeM();toast(n+' data ganda digabung');go('produk');
+  }catch(e){toast('Gagal menggabungkan')}
+}
+
+/* ===== Stok masuk banyak obat ===== */
+let siN=0,siIds=[];
+function siHead(){
+  const dl=k=>[...new Set(S.invoices.map(i=>i[k]))].map(v=>`<option value="${esc(v)}">`).join('');
+  return `<datalist id="dl_fn">${dl('noFaktur')}</datalist><datalist id="dl_pbf">${dl('pbf')}</datalist><div class="fg"><label>Tanggal<input id="si_t" type="date" value="${ymd()}"></label><label>Nomor faktur<input id="si_fn" list="dl_fn" oninput="fillFk('si')"></label><label>Nama PBF<input id="si_pbf" list="dl_pbf"></label><label>Jatuh tempo faktur<input id="si_jt" type="date"></label><label>Jenis pembayaran faktur<select id="si_jp"><option>Kredit</option><option>Tunai</option></select></label><label>Diskon per faktur (%)<input id="si_df" type="number" min="0" max="100" value="0" oninput="siSum()"></label><label>Potongan harga per faktur (Rp)<input id="si_pf" type="number" min="0" value="0" oninput="siSum()"></label></div>`;
+}
+function siRow(k){
+  const pre='r'+k,n=(f,l,v)=>`<label>${l}<input id="${pre}_${f}" type="number" min="0" value="${v}" oninput="calcP('${pre}')"></label>`;
+  return `<div id="${pre}_box" style="border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px 0;background:var(--bg)"><div style="display:flex;justify-content:space-between;align-items:center"><b>Item obat</b><button type="button" class="btn sm dg" onclick="siDel(${k})">Hapus</button></div>
+<div style="position:relative;margin:8px 0"><input id="${pre}_cari" placeholder="Ketik nama obat untuk mencari..." autocomplete="off" oninput="siSearch(${k})"><input type="hidden" id="${pre}_p"><input type="hidden" id="${pre}_new"><div id="${pre}_res" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--bg);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh2);max-height:240px;overflow:auto"></div></div>
+<div id="${pre}_nw" class="fg" style="display:none"><label>Kategori obat baru<input id="${pre}_kat"></label><label>Harga jual eceran obat baru<input id="${pre}_hj" type="number" min="0"></label></div>
+<div class="fg"><label>Batch<input id="${pre}_b"></label><label>Expired<input id="${pre}_e" type="date"></label>${n('q','Qty','')}<label>Satuan<select id="${pre}_s">${['pcs','tablet','botol','tube','Strip'].map(v=>`<option>${v}</option>`).join('')}</select></label>${n('h','Harga beli','')}${n('d','Diskon (%)',0)}${n('x','Pajak (%)',11)}<label>Harga pokok<input id="${pre}_hp" readonly></label>${n('bl','Biaya lainnya (Rp)',0)}<label>Sub total<input id="${pre}_st" readonly></label></div></div>`;
+}
+function siForm(){siN=1;siIds=[1];setTimeout(siSum,0);return siHead()+`<div id="si_rows">${siRow(1)}</div><button type="button" class="btn" onclick="siAdd()">+ Tambah obat</button><div id="si_sum" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:14px;background:var(--bg2)"></div>`}
+function siSum(){
+  const el=$('#si_sum');if(!el)return;
+  const sub=sum(siIds,k=>hitP('r'+k).st),df=Math.min(100,Math.max(0,num($('#si_df').value))),pf=Math.max(0,num($('#si_pf').value)),pd=Math.round(sub*df/100),pot=Math.min(sub,pd+pf),row=(l,v,b)=>`<div style="display:flex;justify-content:space-between;padding:2px 0${b?';font-weight:700;border-top:1px solid var(--bd);margin-top:4px;padding-top:6px':''}"><span>${l}</span><span>${v}</span></div>`;
+  el.innerHTML=row('Total semua obat',rp(sub))+row('Diskon faktur ('+df+'%)','- '+rp(pd))+row('Potongan harga faktur','- '+rp(pf))+row('Total faktur',rp(Math.max(0,sub-pot)),1);
+}
+function siAdd(){siN++;siIds.push(siN);$('#si_rows').insertAdjacentHTML('beforeend',siRow(siN));siSum()}
+function siDel(k){if(siIds.length<2)return toast('Minimal satu obat');siIds=siIds.filter(x=>x!==k);$('#r'+k+'_box').remove();siSum()}
+function siSearch(k){
+  const pre='#r'+k,raw=$(pre+'_cari').value.trim(),q=normN(raw),res=$(pre+'_res');
+  $(pre+'_p').value='';$(pre+'_new').value='';$(pre+'_nw').style.display='none';
+  if(!q){res.style.display='none';return}
+  const L=S.products.filter(p=>(normN(p.nama)+' '+normN(p.sku)).includes(q)).slice(0,8);
+  res.innerHTML=L.map(p=>`<div style="padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--bd)" onmousedown="event.preventDefault();siPick(${k},'${p.id}')">${esc(p.nama)}<br><small style="color:var(--mu)">stok ${p.stok} ${esc(p.satuan)}${p.sku?' · '+esc(p.sku):''}</small></div>`).join('')+`<div style="padding:9px 12px;cursor:pointer;color:var(--p);font-weight:600" onmousedown="event.preventDefault();siNew(${k})">+ Tambah obat baru: ${esc(raw)}</div>`;
+  res.style.display='block';
+}
+function siPick(k,id){
+  const p=prod(id),pre='#r'+k,o=[...$(pre+'_s').options].find(o=>o.value.toLowerCase()===String(p.satuan).toLowerCase());
+  $(pre+'_p').value=id;$(pre+'_cari').value=p.nama;$(pre+'_res').style.display='none';$(pre+'_new').value='';$(pre+'_nw').style.display='none';if(o)$(pre+'_s').value=o.value;
+}
+function siNew(k){
+  const pre='#r'+k,nm=$(pre+'_cari').value.trim(),d=dupNama(nm);
+  if(d){siPick(k,d.id);return toast('Obat sudah ada, dipilih dari daftar')}
+  $(pre+'_p').value='';$(pre+'_new').value='1';$(pre+'_res').style.display='none';$(pre+'_nw').style.display='grid';
+}
+async function saveSIMulti(){
+  const g=k=>$('#si_'+k).value.trim(),fn=g('fn'),pbf=g('pbf'),jt=g('jt'),jp=g('jp'),tg=g('t');
+  if(!tg)return toast('Isi tanggal');
+  if((fn||pbf||jt)&&!(fn&&pbf&&(jt||jp==='Tunai')))return toast('Lengkapi nomor faktur, nama PBF, dan jatuh tempo');
+  const rows=[];
+  for(const k of siIds){
+    const pre='r'+k,v=f=>$('#'+pre+'_'+f).value.trim(),r=hitP(pre),isNew=v('new')==='1',nm=v('cari'),p=prod(v('p')),L='Obat ke-'+(siIds.indexOf(k)+1)+': ',q=Math.floor(r.q);
+    if(!isNew&&!p)return toast(L+'pilih obat dari hasil pencarian');
+    if(isNew){if(dupNama(nm))return toast(L+'obat sudah ada di daftar');if(num(v('hj'))<=0)return toast(L+'isi harga jual obat baru')}
+    if(!v('b'))return toast(L+'isi nomor batch');if(!v('e'))return toast(L+'isi tanggal expired');
+    if(q<=0)return toast(L+'qty harus lebih dari 0');if(r.h<=0)return toast(L+'isi harga beli');
+    if(r.d<0||r.d>100||r.x<0||r.x>100)return toast(L+'diskon dan pajak harus 0-100%');
+    rows.push({r,isNew,nm,p,q,b:v('b'),e:v('e'),s:v('s'),kat:v('kat'),hj:num(v('hj'))});
+  }
+  const df=num($('#si_df').value),pf=num($('#si_pf').value),sub=sum(rows,x=>x.r.st);
+  if(df<0||df>100||pf<0)return toast('Diskon faktur harus 0-100% dan potongan tidak boleh minus');
+  const pot=Math.round(sub*df/100)+pf;if(pot>sub)return toast('Potongan faktur melebihi total obat');
+  const fk=sub>0?(sub-pot)/sub:1;
+  rows.forEach(x=>{x.hp=Math.round(x.r.hp*fk*100)/100;x.st=Math.round(x.r.st*fk)});
+  const nn=rows.filter(x=>x.isNew).map(x=>normN(x.nm));if(new Set(nn).size<nn.length)return toast('Ada obat baru dengan nama yang sama');
+  try{
+    let fid='';
+    if(fn){
+      const f=S.invoices.find(i=>i.noFaktur===fn&&i.pbf.toLowerCase()===pbf.toLowerCase());
+      if(f){fid=f.id;if(jt!==f.jatuhTempo||jp!==(f.pembayaran||'Kredit')||df||pf)await save('invoices',{...f,jatuhTempo:jt,pembayaran:jp,lunas:jp==='Tunai'?true:(f.pembayaran==='Tunai'?false:f.lunas),...(df||pf?{diskonFaktur:df,potonganFaktur:pf}:{})})}
+      else fid=(await save('invoices',{tanggal:tg,noFaktur:fn,pbf,jatuhTempo:jt,pembayaran:jp,lunas:jp==='Tunai',diskonFaktur:df,potonganFaktur:pf})).id;
+    }
+    for(const x of rows){
+      let p=x.p;
+      if(x.isNew)p=await save('products',{nama:x.nm,sku:'',kategori:x.kat,satuan:x.s,stok:0,stokMin:5,hargaBeli:0,hargaJual:x.hj,hargaGrosir:0,leadTime:0,expired:''});
+      await adj(p.id,x.q);await putBatch(p.id,x.b,x.e,x.q);
+      await save('stockIn',{tanggal:tg,fakturId:fid,produkId:p.id,nama:p.nama,batch:x.b,expired:x.e,qty:x.q,satuan:x.s,hargaBeli:x.r.h,diskon:x.r.d,pajak:x.r.x,hargaPokok:x.hp,biayaLain:x.r.bl,subtotal:x.st,subtotalAwal:x.r.st,oleh:me.nama,dibuat:ymd(),shift:shiftNow});
+      await patchDoc('products',p.id,{hargaBeli:x.hp});p.hargaBeli=x.hp;
+    }
+    toast(rows.length+' obat dicatat');go('stokin');
+  }catch(err){toast('Gagal menyimpan, sebagian mungkin sudah tersimpan. Cek riwayat stok masuk');go('stokin')}
+}
+
+/* ===== Qty ketik di kasir ===== */
+function setQty(id,v){
+  const p=prod(id),c=cart.find(x=>x.id===id);if(!c||!p)return;
+  const q=Math.floor(num(v)),mx=jual(p);
+  if(q<=0)toast('Minimal 1. Tekan × untuk menghapus item');
+  else if(q>mx){c.qty=mx;toast('Stok layak jual hanya '+mx)}
+  else c.qty=q;
+  drawGrid();drawBought();drawCart();
+}
 
 /* ===== Opname ===== */
 V.opname=()=>`<div class="fg" style="margin-bottom:10px"><label>Tanggal opname<input id="op_t" type="date" value="${ymd()}"></label><label>Nama petugas opname<input id="op_p" value="${esc(me.nama)}"></label><label>Tampilkan<select id="op_f" onchange="applyOpFilter()"><option value="all">Semua obat</option><option value="belum">Belum dihitung</option><option value="hitung">Sudah dihitung</option><option value="selisih">Ada selisih</option><option value="lebih">Selisih lebih</option><option value="kurang">Selisih kurang</option></select></label></div><div class="cards" id="op_sum"></div><div id="op_tb">${tbl(['Produk','Batch','Exp','Stok sistem','Stok fisik','Selisih','Status'],S.batches.filter(b=>prod(b.produkId)).sort((a,b)=>prod(a.produkId).nama.localeCompare(prod(b.produkId).nama)).map(b=>`<tr data-s="belum"><td class="prod-name">${esc(prod(b.produkId).nama)}</td><td>${esc(b.batch)}</td><td>${esc(b.expired||'-')}</td><td>${b.stok}</td><td><input type="number" min="0" id="of_${b.id}" oninput="calcOp()" style="width:92px"></td><td id="os_${b.id}">-</td><td id="ot_${b.id}"></td></tr>`),'Belum ada batch')}</div>
@@ -1088,7 +1204,7 @@ try{
   }
 }catch(e){}
 
-Object.assign(window,{fHapusObat,jalankanHapusObat,hapusSatuObat,fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,chg,setItemMode,setItemDisc,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,jumpDb,setRp,setDay,setMon,setYear,setRq,ask});
+Object.assign(window,{siSum,fDedup,jalankanDedup,siAdd,siDel,siSearch,siPick,siNew,saveSIMulti,setQty,fHapusObat,jalankanHapusObat,hapusSatuObat,fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,chg,setItemMode,setItemDisc,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,jumpDb,setRp,setDay,setMon,setYear,setRq,ask});
 Object.defineProperty(window,'repMonth',{get:()=>repMonth,set:v=>{repMonth=v}});
 Object.defineProperty(window,'cart',{get:()=>cart,set:v=>{cart=v}});
 Object.defineProperty(window,'uang',{get:()=>uang,set:v=>{uang=v}});
