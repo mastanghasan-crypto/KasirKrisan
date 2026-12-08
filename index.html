@@ -149,7 +149,7 @@ const p2=n=>String(n).padStart(2,'0'), ymd=(d=new Date())=>d.getFullYear()+'-'+p
 const sum=(a,f)=>a.reduce((t,x)=>t+(typeof f==='function'?f(x):num(x[f])),0);
 const daysTo=s=>Math.ceil((new Date(s+'T00:00:00')-new Date(ymd()+'T00:00:00'))/864e5);
 const S={users:[],products:[],sales:[],stockIn:[],opnames:[],invoices:[],batches:[],settings:{nama:'Apotek Krisan Farma',alamat:'Tanjung Manimbaya',footer:'Terima kasih, semoga lekas sembuh'}};
-let me=null,cart=[],uang=0,biaya=0,metode='Cash',shiftNow=0,grosir=false,resep=false,page='',repMonth=ymd().slice(0,7),rtChannel=null,syncTimer=null,isLoadingAll=false;
+let me=null,cart=[],uang=0,biaya=0,metode='Cash',shiftNow=0,grosir=false,resep=false,page='',repMonth=ymd().slice(0,7),rtChannel=null,syncTimer=null,isLoadingAll=false,isPaying=false;
 if(IS_PREVIEW){
   S.products=[
     {id:'p1',nama:'Paracetamol 500mg',sku:'PCT500',kategori:'Analgesik',satuan:'Strip',stok:48,stokMin:10,hargaBeli:3500,hargaJual:5000,hargaGrosir:4167,expired:'2027-09-30'},
@@ -247,7 +247,7 @@ function applyRealtimeRow(tableName,payload){
     if(idx<0)S[c].push(row);else S[c][idx]=row;
   }
   clearTimeout(syncTimer);
-  syncTimer=setTimeout(()=>{if(me&&page){renderCurrentPage(true);badge()}},80);
+  syncTimer=setTimeout(()=>{if(me&&page&&!isPaying){renderCurrentPage(true);badge()}},80);
 }
 async function startRealtime(){
   if(IS_PREVIEW||!SB||rtChannel)return;
@@ -338,7 +338,7 @@ async function login(){
     }
   }catch(e){err('Gagal masuk: '+((e&&e.message)||'periksa username/password atau koneksi'))}
 }
-function logout(){stopRealtime();if(!IS_PREVIEW&&SB&&me&&me.role==='admin')SB.auth.signOut();me=null;cart=[];uang=0;biaya=0;metode='Cash';shiftNow=0;$('#app').style.display='none';$('#login').style.display='flex';$('#lp').value='';$('#sbox').style.display='none';$('#lform').style.display='block';if(!IS_PREVIEW&&$('#demo'))$('#demo').style.display='none'}
+function logout(){stopRealtime();if(!IS_PREVIEW&&SB&&me&&me.role==='admin')SB.auth.signOut();me=null;cart=[];uang=0;biaya=0;metode='Cash';shiftNow=0;isPaying=false;$('#app').style.display='none';$('#login').style.display='flex';$('#lp').value='';$('#sbox').style.display='none';$('#lform').style.display='block';if(!IS_PREVIEW&&$('#demo'))$('#demo').style.display='none'}
 function askShift(){
   $('#lform').style.display='none';const b=$('#sbox');b.style.display='block';
   b.innerHTML=`<h1 style="margin:0 0 4px;font-size:22px;background:linear-gradient(90deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent">Pilih shift</h1><div style="color:var(--mu);font-size:12px;margin-bottom:16px">Halo ${esc(me.nama)}, pilih shift kerja Anda sebelum masuk.</div><div class="fg"><button type="button" class="btn pri" style="padding:20px 10px;font-size:16px" onclick="startShift(1)">Shift 1</button><button type="button" class="btn pri" style="padding:20px 10px;font-size:16px" onclick="startShift(2)">Shift 2</button></div><div class="row"><button type="button" class="btn sm" onclick="logout()">Batal</button></div>`;
@@ -390,18 +390,37 @@ function jumpDb(k){
   if(k==='faktur'){go('faktur');return}
   if(k==='stok'){prSel='menipis';go('produk');return}
   if(k==='exp'){prSel='exp';go('produk');return}
+  if(k==='riwayat'){rwDate=ymd();rwSel='all';go('riwayat');return}
 }
 const dbStok=()=>S.products.filter(p=>stSt(p)!=='aman').sort((a,b)=>a.stok-b.stok);
 const dbExp=()=>S.batches.filter(b=>b.stok>0&&b.expired&&daysTo(b.expired)<=EXP_DAYS&&prod(b.produkId)).sort((a,b)=>a.expired.localeCompare(b.expired));
+function expCost(prefix){
+  const siCost=sum(S.stockIn.filter(x=>String(x.tanggal||'').startsWith(prefix)),x=>num(x.biayaLain)+num(x.subtotal));
+  const fkCost=sum(S.invoices.filter(f=>String(f.tanggal||'').startsWith(prefix)&&fkTotal(f.id)<=0),f=>num(f.total)||num(f.nominal)||0);
+  return siCost+fkCost;
+}
 V.dashboard=()=>{
   const ok=scopeSales().filter(x=>x.status!=='batal'),t=ymd(),m=t.slice(0,7),pm=(a,k)=>sum(a.filter(x=>(x.metode==='QRIS'?'QRIS':'Cash')===k),'total');
-  const cd=(l,v,sub)=>`<div class="card"><small>${l}</small><b>${v}</b>${sub?`<small style="margin-top:2px">${sub}</small>`:''}</div>`;
+  const cd=(l,v,sub,clk)=>`<div class="card${clk?' clk':''}"${clk?` onclick="${clk}"`:''}><small>${l}</small><b>${v}</b>${sub?`<small style="margin-top:2px">${sub}</small>`:''}</div>`;
   let st;
   if(isAdmin()){
-    const hr=ok.filter(x=>x.tanggal.slice(0,10)===t),bl=ok.filter(x=>x.tanggal.slice(0,7)===m),bxH=sum(S.stockIn.filter(x=>String(x.tanggal).startsWith(t)),'biayaLain'),bxM=sum(S.stockIn.filter(x=>String(x.tanggal).startsWith(m)),'biayaLain'),sh=n=>hr.filter(x=>x.shift===n),sp=n=>cd('Pendapatan Shift '+n+' (hari ini)',rp(sum(sh(n),'total')),'Cash '+rp(pm(sh(n),'Cash'))+' · QRIS '+rp(pm(sh(n),'QRIS')));
-    st=cd('Omzet hari ini',rp(sum(hr,'total')))+cd('Laba bersih hari ini',rp(sum(hr,'laba')-bxH))+cd('Laba kotor hari ini',rp(sum(hr,'laba')))+cd('Transaksi hari ini',hr.length)+cd('Omzet bulan ini',rp(sum(bl,'total')))+cd('Laba bersih bulan ini',rp(sum(bl,'laba')-bxM))+sp(1)+sp(2);
+    const hr=ok.filter(x=>x.tanggal.slice(0,10)===t),bl=ok.filter(x=>x.tanggal.slice(0,7)===m);
+    const lkH=sum(hr,'laba'),bxH=expCost(t),lbH=lkH-bxH;
+    const lkM=sum(bl,'laba'),bxM=expCost(m),lbM=lkM-bxM;
+    const sh=n=>hr.filter(x=>x.shift===n),sp=n=>cd('Pendapatan Shift '+n+' (hari ini)',rp(sum(sh(n),'total')),'Cash '+rp(pm(sh(n),'Cash'))+' · QRIS '+rp(pm(sh(n),'QRIS')));
+    st=cd('Omzet hari ini',rp(sum(hr,'total')))
+      +cd('Laba bersih hari ini',rp(lbH),bxH?'Laba kotor '+rp(lkH)+' · Beban '+rp(bxH):'Tanpa beban tambahan hari ini')
+      +cd('Laba kotor hari ini',rp(lkH))
+      +cd('Transaksi hari ini',hr.length,'Klik untuk lihat riwayat','jumpDb(\'riwayat\')')
+      +cd('Omzet bulan ini',rp(sum(bl,'total')))
+      +cd('Laba bersih bulan ini',rp(lbM),bxM?'Laba kotor '+rp(lkM)+' · Beban '+rp(bxM):'Tanpa beban tambahan bulan ini')
+      +sp(1)+sp(2);
   }else{
-    st=cd('Omzet Shift '+shiftNow,rp(sum(ok,'total')))+cd('Transaksi',ok.length)+cd('Item terjual',sum(ok,x=>sum(x.items,'qty')))+cd('Total Cash',rp(pm(ok,'Cash')))+cd('Total QRIS',rp(pm(ok,'QRIS')));
+    st=cd('Omzet Shift '+shiftNow,rp(sum(ok,'total')))
+      +cd('Transaksi',ok.length,'Klik untuk lihat riwayat','jumpDb(\'riwayat\')')
+      +cd('Item terjual',sum(ok,x=>sum(x.items,'qty')))
+      +cd('Total Cash',rp(pm(ok,'Cash')))
+      +cd('Total QRIS',rp(pm(ok,'QRIS')));
   }
   return `${isAdmin()&&stgInfo().pct>=.8?`<div class="demo" style="margin:0 0 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Penyimpanan data diperkirakan sudah ${Math.round(stgInfo().pct*100)}% dari kapasitas. Segera ekspor cadangan data Anda.</span><button type="button" class="btn sm" onclick="go('pengguna')">Lihat penyimpanan</button><button type="button" class="btn sm pri" onclick="expAll()">Ekspor cadangan</button></div>`:''}<div class="cards stats${isAdmin()?' stats8':''}">${st}</div>
 <div class="divider"></div>
@@ -475,16 +494,28 @@ function drawCart(){
   <div style="font-size:12px;color:var(--mu);margin-top:8px">Jenis harga default</div><div style="display:flex;gap:6px;margin:4px 0 8px"><button type="button" class="btn sm${!grosir&&!resep?' pri':''}" style="flex:1" onclick="setHarga('eceran')">Eceran</button><button type="button" class="btn sm${grosir?' pri':''}" style="flex:1" onclick="setHarga('grosir')">Grosir</button><button type="button" class="btn sm${resep?' pri':''}" style="flex:1" onclick="setHarga('resep')">Resep +5%</button></div>
   <label style="font-size:12px;color:var(--mu)">Biaya tambahan (opsional)</label><input type="number" min="0" placeholder="0" value="${biaya||''}" oninput="setBiaya(this.value)" style="margin:2px 0 8px"><div class="tot"><span>Total</span><span id="tt">${rp(t)}</span></div><div style="display:flex;gap:8px;margin:8px 0"><button type="button" class="btn${metode==='Cash'?' pri':''}" style="flex:1" onclick="setMetode('Cash')">Cash</button><button type="button" class="btn${metode==='QRIS'?' pri':''}" style="flex:1" onclick="setMetode('QRIS')">QRIS</button></div>${metode==='Cash'?`<input type="number" min="0" placeholder="Uang diterima" value="${uang||''}" oninput="setUang(this.value)">`:'<div style="color:var(--mu);font-size:12px;margin-bottom:6px">Minta pelanggan scan QRIS sesuai total.</div>'}
   ${metode==='Cash'?`<div style="display:flex;justify-content:space-between;margin:8px 0;color:var(--mu)"><span>Kembalian</span><span id="kmb">${rp(Math.max(0,uang-t))}</span></div>`:''}
-  <button type="button" class="btn pri" style="width:100%;margin-bottom:6px" onclick="pay()">Bayar</button><button type="button" class="btn" style="width:100%" onclick="clearCart()">Kosongkan</button>`;
+  <button type="button" id="btnPay" class="btn pri" style="width:100%;margin-bottom:6px" onclick="pay()">Bayar</button><button type="button" class="btn" style="width:100%" onclick="clearCart()">Kosongkan</button>`;
 }
 async function pay(){
+  if(isPaying)return;
   if(!cart.length)return toast('Keranjang masih kosong');const tot=cartTotal();if(metode==='Cash'&&uang<tot)return toast('Uang diterima kurang');
   for(const c of cart){const p=prod(c.id);if(!p||jual(p)<c.qty)return toast('Stok layak jual '+(p?p.nama:'')+' tidak cukup')}
-  const items=cart.map(c=>{const p=prod(c.id);return{id:p.id,nama:p.nama,qty:c.qty,harga:itemPrice(p,c),hargaBeli:p.hargaBeli,tipe:itemTipe(c),alokasi:alloc(p,c.qty)}});
-  const n=Math.max(0,...S.sales.filter(s=>s.tanggal.slice(0,10)===ymd()).map(s=>num(String(s.noNota).split('-').pop())))+1;
-  const s={noNota:'NT'+ymd().replace(/-/g,'').slice(2)+'-'+String(n).padStart(3,'0'),tanggal:ymd()+' '+hm(),kasirNama:me.nama,items,total:tot,biaya:biaya,laba:sum(items,i=>(i.harga-i.hargaBeli)*i.qty)+biaya,bayar:metode==='QRIS'?tot:uang,kembalian:metode==='QRIS'?0:uang-tot,metode,shift:shiftNow,status:'selesai'};
-  try{const r=await save('sales',s);for(const i of items){for(const a of i.alokasi)await adjB(a.b,-a.q);await adj(i.id,-i.qty)}cart=[];uang=0;biaya=0;metode='Cash';grosir=false;resep=false;go('kasir');showStruk(r.id)}
-  catch(e){toast('Gagal menyimpan transaksi')}
+  isPaying=true;
+  const btnPay=$('#btnPay');if(btnPay)btnPay.disabled=true;
+  try{
+    const items=cart.map(c=>{const p=prod(c.id);return{id:p.id,nama:p.nama,qty:c.qty,harga:itemPrice(p,c),hargaBeli:p.hargaBeli,tipe:itemTipe(c),alokasi:alloc(p,c.qty)}});
+    const n=Math.max(0,...S.sales.filter(s=>s.tanggal.slice(0,10)===ymd()).map(s=>num(String(s.noNota).split('-').pop())))+1;
+    const s={noNota:'NT'+ymd().replace(/-/g,'').slice(2)+'-'+String(n).padStart(3,'0'),tanggal:ymd()+' '+hm(),kasirNama:me.nama,items,total:tot,biaya:biaya,laba:sum(items,i=>(i.harga-i.hargaBeli)*i.qty)+biaya,bayar:metode==='QRIS'?tot:uang,kembalian:metode==='QRIS'?0:uang-tot,metode,shift:shiftNow,status:'selesai'};
+    const r=await save('sales',s);
+    for(const i of items){for(const a of i.alokasi)await adjB(a.b,-a.q);await adj(i.id,-i.qty)}
+    cart=[];uang=0;biaya=0;metode='Cash';grosir=false;resep=false;
+    isPaying=false;
+    go('kasir');showStruk(r.id);
+  }catch(e){
+    isPaying=false;
+    if($('#btnPay'))$('#btnPay').disabled=false;
+    toast('Gagal menyimpan transaksi');
+  }
 }
 function printStruk(){
   const w=widthMM(cfg());let st=document.getElementById('pgstyle');
@@ -898,7 +929,7 @@ function drawRepBar(){
 function drawRep(){
   const el=$('#rres');if(!el)return;
   if(!rpSel){el.innerHTML='<div class="empty">Pilih salah satu kotak di atas untuk melihat laporan penjualan.</div>';return}
-  const a=S.sales.filter(x=>x.status!=='batal'&&(rpSel==='hari'?x.tanggal.slice(0,10)===repDay:rpSel==='bulan'?x.tanggal.slice(0,7)===repMonth:x.tanggal.slice(0,4)===repYear)),lbl=rpSel==='hari'?repDay:rpSel==='bulan'?repMonth:repYear,bx=rq?0:sum(S.stockIn.filter(x=>String(x.tanggal).startsWith(lbl)),'biayaLain');
+  const a=S.sales.filter(x=>x.status!=='batal'&&(rpSel==='hari'?x.tanggal.slice(0,10)===repDay:rpSel==='bulan'?x.tanggal.slice(0,7)===repMonth:x.tanggal.slice(0,4)===repYear)),lbl=rpSel==='hari'?repDay:rpSel==='bulan'?repMonth:repYear,bx=rq?0:expCost(lbl);
   const top={};let m;
   if(rq){
     const mt=[];a.forEach(x=>{const its=x.items.filter(i=>i.nama.toLowerCase().includes(rq));if(its.length)mt.push(its)});
@@ -1044,7 +1075,7 @@ async function sSet(){
 function boot2(){const b=document.querySelector('#side .brand');if(b)b.innerHTML=brandIn();const m=$('#mb');if(m)m.innerHTML=brandIn()}
 
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'&&me&&!IS_PREVIEW){loadAll(true)}
+  if(document.visibilityState==='visible'&&me&&!IS_PREVIEW&&!isPaying){loadAll(true)}
 });
 
 /* ===== PWA ===== */
