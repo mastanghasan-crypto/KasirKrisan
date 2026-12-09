@@ -210,7 +210,7 @@ async function initSB(){
     throw new Error('SUPABASE_URL dan SUPABASE_ANON_KEY belum diisi');
   }
   const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-  SB=m.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{realtime:{params:{eventsPerSecond:20}}});
+  SB=m.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{realtime:{params:{eventsPerSecond:20}},global:{fetch:(u,o)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);return fetch(u,{...o,signal:(o&&o.signal)||c.signal}).finally(()=>clearTimeout(t))}}});
 }
 const ck=r=>{if(r.error)throw r.error;return r.data};
 async function fetchAll(t){
@@ -219,8 +219,9 @@ async function fetchAll(t){
   return out;
 }
 async function loadAll(silent=false){
+  if(isLoadingAll&&Date.now()-loadStart>30000)isLoadingAll=false;
   if(IS_PREVIEW||isLoadingAll)return;
-  isLoadingAll=true;
+  isLoadingAll=true;loadStart=Date.now();
   try{
     const keys=Object.keys(TB).filter(c=>!(c==='users'&&!isAdmin()));
     const results=await Promise.allSettled(keys.map(c=>fetchAll(TB[c])));
@@ -947,10 +948,11 @@ function safeRender(){
   if(FORM_PAGES.includes(page)||typing||(m&&m.style.display==='flex'))return;
   renderCurrentPage(true);
 }
-let lastPoll=Date.now(),lastFull=Date.now(),polling=false;
+let lastPoll=Date.now(),lastFull=Date.now(),polling=false,pollStart=0,loadStart=0,lastTick=Date.now();
 async function pollSync(){
+  if(polling&&Date.now()-pollStart>30000)polling=false;
   if(IS_PREVIEW||!SB||!me||polling||isLoadingAll||isPaying||document.visibilityState!=='visible')return;
-  polling=true;
+  polling=true;pollStart=Date.now();
   try{
     if(Date.now()-lastFull>120000){lastFull=Date.now();await loadAll(true);return}
     const since=new Date(lastPoll-20000).toISOString();lastPoll=Date.now();let ch=false;
@@ -968,7 +970,16 @@ async function pollSync(){
   }catch(e){}finally{polling=false}
 }
 setInterval(pollSync,10000);
-window.addEventListener('online',()=>{if(me&&!IS_PREVIEW)loadAll(true)});
+function kickSync(reconnect){
+  if(!me||IS_PREVIEW||!SB||isPaying)return;
+  if(isLoadingAll&&Date.now()-loadStart>30000)isLoadingAll=false;
+  if(polling&&Date.now()-pollStart>30000)polling=false;
+  if(reconnect){stopRealtime();setTimeout(()=>{if(me)startRealtime()},300)}
+  lastFull=Date.now();lastPoll=Date.now();loadAll(true);
+}
+['focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>kickSync(true)));
+document.addEventListener('pointerdown',()=>{if(me&&Date.now()-lastPoll>15000)pollSync()},{passive:true});
+setInterval(()=>{const n=Date.now(),gap=n-lastTick;lastTick=n;if(gap>20000)kickSync(true)},4000);
 
 /* ===== Opname ===== */
 V.opname=()=>`<div class="fg" style="margin-bottom:10px"><label>Tanggal opname<input id="op_t" type="date" value="${ymd()}"></label><label>Nama petugas opname<input id="op_p" value="${esc(me.nama)}"></label><label>Tampilkan<select id="op_f" onchange="applyOpFilter()"><option value="all">Semua obat</option><option value="belum">Belum dihitung</option><option value="hitung">Sudah dihitung</option><option value="selisih">Ada selisih</option><option value="lebih">Selisih lebih</option><option value="kurang">Selisih kurang</option></select></label></div><div class="cards" id="op_sum"></div><div id="op_tb">${tbl(['Produk','Batch','Exp','Stok sistem','Stok fisik','Selisih','Status'],S.batches.filter(b=>prod(b.produkId)).sort((a,b)=>prod(a.produkId).nama.localeCompare(prod(b.produkId).nama)).map(b=>`<tr data-s="belum"><td class="prod-name">${esc(prod(b.produkId).nama)}</td><td>${esc(b.batch)}</td><td>${esc(b.expired||'-')}</td><td>${b.stok}</td><td><input type="number" min="0" id="of_${b.id}" oninput="calcOp()" style="width:92px"></td><td id="os_${b.id}">-</td><td id="ot_${b.id}"></td></tr>`),'Belum ada batch')}</div>
@@ -1284,7 +1295,7 @@ async function sSet(){
 function boot2(){const b=document.querySelector('#side .brand');if(b)b.innerHTML=brandIn();const m=$('#mb');if(m)m.innerHTML=brandIn()}
 
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'&&me&&!IS_PREVIEW&&!isPaying){loadAll(true)}
+  if(document.visibilityState==='visible')kickSync(true);
 });
 
 /* ===== PWA ===== */
