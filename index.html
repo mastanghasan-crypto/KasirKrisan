@@ -415,8 +415,8 @@ V.dashboard=()=>{
   let st;
   if(isAdmin()){
     const hr=ok.filter(x=>x.tanggal.slice(0,10)===t),bl=ok.filter(x=>x.tanggal.slice(0,7)===m);
-    const lkH=sum(hr,'laba'),bxH=expCost(t),lbH=lkH-bxH;
-    const lkM=sum(bl,'laba'),bxM=expCost(m),lbM=lkM-bxM;
+    const lkH=sum(hr,'total'),bxH=expCost(t),lbH=lkH-bxH;
+    const lkM=sum(bl,'total'),bxM=expCost(m),lbM=lkM-bxM;
     const sh=n=>hr.filter(x=>x.shift===n),sp=n=>cd('Pendapatan Shift '+n+' (hari ini)',rp(sum(sh(n),'total')),'Cash '+rp(pm(sh(n),'Cash'))+' · QRIS '+rp(pm(sh(n),'QRIS')));
     st=cd('Omzet hari ini',rp(sum(hr,'total')))
       +cd('Laba bersih hari ini',rp(lbH),bxH?'Laba kotor '+rp(lkH)+' · Operasional '+rp(bxH):'Belum ada biaya operasional hari ini')
@@ -1098,13 +1098,16 @@ function drawRep(){
   if(rq){
     const mt=[];a.forEach(x=>{const its=x.items.filter(i=>i.nama.toLowerCase().includes(rq));if(its.length)mt.push(its)});
     mt.forEach(its=>its.forEach(i=>{const o=top[i.nama]=top[i.nama]||{q:0,t:0};o.q+=i.qty;o.t+=i.harga*i.qty}));
-    const all=mt.flat();m={n:mt.length,q:sum(all,'qty'),o:sum(all,i=>i.harga*i.qty),l:sum(all,i=>(i.harga-i.hargaBeli)*i.qty)};
+    const all=mt.flat();m={n:mt.length,q:sum(all,'qty'),o:sum(all,i=>i.harga*i.qty),l:sum(all,i=>i.harga*i.qty)};
   }else{
     a.forEach(x=>x.items.forEach(i=>{const o=top[i.nama]=top[i.nama]||{q:0,t:0};o.q+=i.qty;o.t+=i.harga*i.qty}));
-    m={n:a.length,q:sum(a,x=>sum(x.items,'qty')),o:sum(a,'total'),l:sum(a,'laba')};
+    m={n:a.length,q:sum(a,x=>sum(x.items,'qty')),o:sum(a,'total'),l:sum(a,'total')};
   }
+  const det=[];a.forEach(x=>x.items.forEach(i=>{if(!rq||i.nama.toLowerCase().includes(rq))det.push({w:String(x.tanggal||''),n:x.noNota||'',nm:i.nama,q:i.qty,t:i.harga*i.qty})}));
+  det.sort((p,q)=>q.w.localeCompare(p.w)||String(q.n).localeCompare(String(p.n)));
+  const dtl=tbl(['Waktu transaksi','No. nota','Obat','Qty','Nilai penjualan'],det.slice(0,500).map(d=>`<tr><td>${esc(d.w.slice(0,16))}</td><td>${esc(d.n)}</td><td class="prod-name">${esc(d.nm)}</td><td>${d.q}</td><td>${rp(d.t)}</td></tr>`),'Belum ada penjualan pada periode ini')+(det.length>500?'<p style="color:var(--mu);font-size:12px">Menampilkan 500 item terbaru dari '+det.length+' item.</p>':'');
   const cd=(t,v)=>`<div class="card"><small>${t}</small><b>${v}</b></div>`;
-  el.innerHTML=`<div class="cards">${cd('Omzet',rp(m.o))}${cd('Laba kotor',rp(m.l))}${cd('Laba bersih',rp(m.l-bx))}${cd('Transaksi',m.n)}${cd('Item terjual',m.q)}${cd('Margin laba',m.o?((m.l-bx)/m.o*100).toFixed(1)+'%':'-')}</div><h4 style="margin:0 0 6px">Obat terjual — ${lbl}</h4>${tbl(['Obat','Qty terjual','Nilai penjualan'],Object.entries(top).sort((x,y)=>y[1].q-x[1].q).map(([n,o])=>`<tr><td class="prod-name">${esc(n)}</td><td>${o.q}</td><td>${rp(o.t)}</td></tr>`),'Belum ada penjualan pada periode ini')}`;
+  el.innerHTML=`<div class="cards">${cd('Omzet',rp(m.o))}${cd('Laba kotor',rp(m.l))}${cd('Laba bersih',rp(m.l-bx))}${cd('Transaksi',m.n)}${cd('Item terjual',m.q)}${cd('Margin laba',m.o?((m.l-bx)/m.o*100).toFixed(1)+'%':'-')}</div><h4 style="margin:0 0 6px">Obat terjual — ${lbl} (terbaru di atas)</h4>${dtl}<h4 style="margin:16px 0 6px">Ringkasan per obat</h4>${tbl(['Obat','Qty terjual','Nilai penjualan'],Object.entries(top).sort((x,y)=>y[1].q-x[1].q).map(([n,o])=>`<tr><td class="prod-name">${esc(n)}</td><td>${o.q}</td><td>${rp(o.t)}</td></tr>`),'Belum ada penjualan pada periode ini')}`;
 }
 
 /* ===== Pengguna & pengaturan ===== */
