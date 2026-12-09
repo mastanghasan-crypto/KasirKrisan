@@ -655,8 +655,19 @@ function drawProd(){
   const list=S.products.filter(p=>hit(p)&&(!sel||(fs?mvr[p.id]===sel:stSt(p)===sel)));
   $('#pl').innerHTML=info+tbl(['Nama','Kategori','Batch','Exp','Stok','Beli','Jual','Grosir','Aksi'],list.map(p=>{
     const bs=batchesOf(p.id),o=mv.m[p.id]||{q:0};
-    return `<tr style="background:var(--bg2);font-weight:500"><td class="prod-name">${esc(p.nama)}<br><small style="color:var(--mu);font-weight:400;font-size:10px">${esc(p.sku)}</small>${fs?`<br><small style="color:var(--mu);font-weight:400;font-size:10px">Terjual ${o.q} / ${mv.W} hr · ${(o.q/mv.W).toFixed(2)}/hr</small>`:''}</td><td>${esc(p.kategori)}<br>${mvTag(mvr[p.id]||'none')}</td><td>${bs.length} batch</td><td>${esc(nearExp(p.id)||'-')}</td><td>${p.stok} ${esc(p.satuan)} <small style="color:var(--mu);font-weight:400;font-size:9.5px">(semua)</small><br>${stTag(p)}</td><td>${isAdmin()?rp(p.hargaBeli):'-'}</td><td>${rp(p.hargaJual)}</td><td>${p.hargaGrosir>0?rp(p.hargaGrosir):'-'}</td><td>${isAdmin()?`<div class="act-btns"><button type="button" class="btn sm" onclick="fBatch('${p.id}')">Batch</button><button type="button" class="btn sm" onclick="fProd('${p.id}')">Ubah</button><button type="button" class="btn sm dg" onclick="delProd('${p.id}')">Hapus</button></div>`:''}</td></tr>`+bs.map(b=>`<tr><td></td><td></td><td>↳ ${esc(b.batch)}</td><td>${esc(b.expired||'-')}${b.expired&&b.stok>0?xt(daysTo(b.expired)):''}</td><td>${b.stok}</td><td colspan="4"></td></tr>`).join('');
+    return `<tr style="background:var(--bg2);font-weight:500"><td class="prod-name">${esc(p.nama)}<br><small style="color:var(--mu);font-weight:400;font-size:10px">${esc(p.sku)}</small>${fs?`<br><small style="color:var(--mu);font-weight:400;font-size:10px">Terjual ${o.q} / ${mv.W} hr · ${(o.q/mv.W).toFixed(2)}/hr</small>`:''}</td><td>${esc(p.kategori)}<br>${mvTag(mvr[p.id]||'none')}</td><td>${bs.length} batch</td><td>${esc(nearExp(p.id)||'-')}</td><td>${p.stok} ${esc(p.satuan)} <small style="color:var(--mu);font-weight:400;font-size:9.5px">(semua)</small><br>${stTag(p)}</td><td>${isAdmin()?rp(p.hargaBeli):'-'}</td><td>${isAdmin()?hrgIn(p,'hargaJual'):rp(p.hargaJual)}</td><td>${isAdmin()?hrgIn(p,'hargaGrosir'):(p.hargaGrosir>0?rp(p.hargaGrosir):'-')}</td><td>${isAdmin()?`<div class="act-btns"><button type="button" class="btn sm" onclick="fBatch('${p.id}')">Batch</button><button type="button" class="btn sm" onclick="fProd('${p.id}')">Ubah</button><button type="button" class="btn sm dg" onclick="delProd('${p.id}')">Hapus</button></div>`:''}</td></tr>`+bs.map(b=>`<tr><td></td><td></td><td>↳ ${esc(b.batch)}</td><td>${esc(b.expired||'-')}${b.expired&&b.stok>0?xt(daysTo(b.expired)):''}</td><td>${b.stok}</td><td colspan="4"></td></tr>`).join('');
   }),sel?'Tidak ada obat pada kategori ini':'Belum ada produk');
+}
+const hrgIn=(p,f)=>`<input type="number" min="0" inputmode="numeric" value="${p[f]||0}" title="${f==='hargaJual'?'Harga jual':'Harga grosir (0 = tidak ada)'}" onfocus="this.select()" onchange="setHrg('${p.id}','${f}',this)" onkeydown="if(event.key==='Enter')this.blur()" style="width:104px;padding:6px 8px">`;
+async function setHrg(id,f,el){
+  const p=prod(id),v=Math.round(num(el.value));
+  if(!p)return;
+  if(v<0||(f==='hargaJual'&&v<=0)){el.value=p[f]||0;return toast('Harga tidak valid')}
+  if(v===(p[f]||0))return;
+  try{
+    await patchDoc('products',id,{[f]:v});p[f]=v;
+    toast((f==='hargaJual'?'Harga jual ':'Harga grosir ')+esc(p.nama)+' jadi '+rp(v)+(f==='hargaJual'&&p.hargaBeli>0&&v<p.hargaBeli?' (di bawah harga beli!)':''));
+  }catch(e){el.value=p[f]||0;toast('Gagal menyimpan harga')}
 }
 function fProd(id){
   const p=id?prod(id):{nama:'',sku:'',kategori:'',satuan:'',stok:0,stokMin:5,hargaBeli:0,hargaJual:0,hargaGrosir:0,leadTime:0,expired:''};
@@ -1204,7 +1215,7 @@ try{
   }
 }catch(e){}
 
-Object.assign(window,{siSum,fDedup,jalankanDedup,siAdd,siDel,siSearch,siPick,siNew,saveSIMulti,setQty,fHapusObat,jalankanHapusObat,hapusSatuObat,fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,chg,setItemMode,setItemDisc,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,jumpDb,setRp,setDay,setMon,setYear,setRq,ask});
+Object.assign(window,{setHrg,siSum,fDedup,jalankanDedup,siAdd,siDel,siSearch,siPick,siNew,saveSIMulti,setQty,fHapusObat,jalankanHapusObat,hapusSatuObat,fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,chg,setItemMode,setItemDisc,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,jumpDb,setRp,setDay,setMon,setYear,setRq,ask});
 Object.defineProperty(window,'repMonth',{get:()=>repMonth,set:v=>{repMonth=v}});
 Object.defineProperty(window,'cart',{get:()=>cart,set:v=>{cart=v}});
 Object.defineProperty(window,'uang',{get:()=>uang,set:v=>{uang=v}});
