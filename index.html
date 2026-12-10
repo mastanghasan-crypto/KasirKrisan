@@ -166,6 +166,7 @@ const SD={nama:'Apotek',alamat:'',telp:'',header2:'',footer:'',lebar:'58',lebarC
 const cfg=()=>({...SD,...S.settings,...(lebarOv?{lebar:lebarOv}:{})});
 const widthMM=c=>c.lebar==='custom'?Math.min(210,Math.max(40,num(c.lebarCustom)||58)):(num(c.lebar)||58);
 let bIdx=null,mvCache=null;
+const tomb=new Map(),tombAdd=(c,id)=>tomb.set(c+':'+id,Date.now()),tombHas=(c,id)=>{const k=c+':'+id,t=tomb.get(k);if(!t)return false;if(Date.now()-t>300000){tomb.delete(k);return false}return true};
 const touch=c=>{if(c==='batches')bIdx=null;if(c==='sales'||c==='products')mvCache=null};
 const batchesOf=pid=>{
   if(!bIdx){bIdx=new Map();for(const b of S.batches){let l=bIdx.get(b.produkId);if(!l)bIdx.set(b.produkId,l=[]);l.push(b)}for(const l of bIdx.values())l.sort((a,b)=>(a.expired||'9999').localeCompare(b.expired||'9999'))}
@@ -230,6 +231,7 @@ async function loadAll(silent=false){
       if(res.status==='fulfilled')S[c]=res.value;
       else if(!silent){S[c]=[];toast('Gagal memuat data '+c)}
     });
+    Object.keys(TB).forEach(c=>{if(S[c])S[c]=S[c].filter(x=>!tombHas(c,x.id))});
     bIdx=null;mvCache=null;
     try{const d=ck(await SB.from('settings').select('data').eq('id','store').maybeSingle());if(d)S.settings={...S.settings,...d.data}}catch(e){}
     if(isAdmin()){try{const o=ck(await SB.from('settings').select('data').eq('id','operasional').maybeSingle());S.ops=(o&&o.data&&o.data.items)||[]}catch(e){}}
@@ -240,7 +242,7 @@ async function loadAll(silent=false){
 function applyRealtimeRow(tableName,payload){
   if(!me)return;
   if(tableName==='settings'){
-    if(payload.new&&payload.new.id==='operasional'){if(isAdmin()){S.ops=(payload.new.data&&payload.new.data.items)||[];if(['operasional','dashboard','laporan'].includes(page))renderCurrentPage(true)}return}
+    if(payload.new&&payload.new.id==='operasional'){if(isAdmin()){S.ops=(payload.new.data&&payload.new.data.items)||[];safeRender()}return}
     if(payload.eventType==='DELETE')return;
     const st=payload.new&&payload.new.data;
     if(st){S.settings={...S.settings,...st};boot2();if(page==='pengguna')renderCurrentPage(true)}
@@ -250,7 +252,7 @@ function applyRealtimeRow(tableName,payload){
   if(!c||(c==='users'&&!isAdmin()))return;
   if(payload.eventType==='DELETE'){
     const oldId=payload.old&&payload.old.id;
-    if(oldId)S[c]=S[c].filter(x=>x.id!==oldId);
+    if(oldId){S[c]=S[c].filter(x=>x.id!==oldId);tombAdd(c,oldId)}
   }else if(payload.new&&payload.new.id){
     const row={id:payload.new.id,...(payload.new.data||{})};
     const idx=S[c].findIndex(x=>x.id===row.id);
@@ -262,7 +264,7 @@ function applyRealtimeRow(tableName,payload){
 async function startRealtime(){
   if(IS_PREVIEW||!SB||rtChannel)return;
   try{
-    const ch=SB.channel('kasir-live-sync');
+    const ch=SB.channel('kasir-live-'+Date.now());
     [...Object.values(TB),'settings'].forEach(tb=>{
       ch.on('postgres_changes',{event:'*',schema:'public',table:tb},p=>applyRealtimeRow(tb,p));
     });
@@ -293,7 +295,7 @@ async function save(c,o){
   if(!IS_PREVIEW)ck(await SB.from(TB[c]).upsert({id,data,updated_at:new Date().toISOString()}));
   const n={...data,id},i=S[c].findIndex(x=>x.id===id);if(i<0)S[c].push(n);else S[c][i]=n;touch(c);return n;
 }
-async function remove(c,id){if(!IS_PREVIEW)ck(await SB.from(TB[c]).delete().eq('id',id));S[c]=S[c].filter(x=>x.id!==id);touch(c)}
+async function remove(c,id){if(!IS_PREVIEW)ck(await SB.from(TB[c]).delete().eq('id',id));S[c]=S[c].filter(x=>x.id!==id);tombAdd(c,id);touch(c)}
 async function removeMany(c,ids){
   if(!ids.length)return;
   if(!IS_PREVIEW){
@@ -303,7 +305,7 @@ async function removeMany(c,ids){
     }
   }
   const delSet=new Set(ids);
-  S[c]=S[c].filter(x=>!delSet.has(x.id));touch(c);
+  S[c]=S[c].filter(x=>!delSet.has(x.id));delSet.forEach(i=>tombAdd(c,i));touch(c);
 }
 async function patchDoc(c,id,patch){if(!IS_PREVIEW)ck(await SB.rpc('gabung_data',{p_tabel:TB[c],p_id:id,p_patch:patch}))}
 async function adj(pid,d){
@@ -942,24 +944,41 @@ function delOps(id){ask('Hapus biaya operasional ini?',async()=>{try{await opsSa
 
 /* ===== Sinkron antar perangkat ===== */
 const FORM_PAGES=['stokin','operasional','opname'];
+let lastTyped=0,renderPending=false;
+['input','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastTyped=Date.now()},true));
+function formDirty(){
+  const v=$('#view');if(!v)return false;
+  for(const el of v.querySelectorAll('input,textarea,select')){
+    if(['q','pq','rq'].includes(el.id))continue;
+    if(el.tagName==='SELECT'){if([...el.options].some(o=>o.selected!==o.defaultSelected))return true}
+    else if(el.type==='checkbox'||el.type==='radio'){if(el.checked!==el.defaultChecked)return true}
+    else if(el.value!==el.defaultValue)return true;
+  }
+  return false;
+}
 function safeRender(){
   if(!me||!page||isPaying)return;
-  const a=document.activeElement,m=$('#modal'),typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['q','pq','rq'].includes(a.id);
-  if(FORM_PAGES.includes(page)||typing||(m&&m.style.display==='flex'))return;
-  renderCurrentPage(true);
+  const a=document.activeElement,m=$('#modal'),
+    typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['q','pq','rq'].includes(a.id)&&Date.now()-lastTyped<8000;
+  if((m&&m.style.display==='flex')||typing||(FORM_PAGES.includes(page)&&formDirty())){renderPending=true;return}
+  renderPending=false;renderCurrentPage(true);
 }
+setInterval(()=>{if(renderPending)safeRender()},1500);
 let lastPoll=Date.now(),lastFull=Date.now(),polling=false,pollStart=0,loadStart=0,lastTick=Date.now();
 async function pollSync(){
   if(polling&&Date.now()-pollStart>30000)polling=false;
   if(IS_PREVIEW||!SB||!me||polling||isLoadingAll||isPaying||document.visibilityState!=='visible')return;
   polling=true;pollStart=Date.now();
+  if(!rtChannel||['closed','errored'].includes(rtChannel.state))reconnectRealtime();
   try{
     if(Date.now()-lastFull>120000){lastFull=Date.now();await loadAll(true);return}
     const since=new Date(lastPoll-20000).toISOString();lastPoll=Date.now();let ch=false;
     for(const c of Object.keys(TB)){
       if(c==='users'&&!isAdmin())continue;
       const rows=ck(await SB.from(TB[c]).select('id,data').gt('updated_at',since).limit(500));
-      if(rows&&rows.length){for(const r of rows){const row={id:r.id,...(r.data||{})},i=S[c].findIndex(x=>x.id===r.id);if(i<0)S[c].push(row);else S[c][i]=row}touch(c);ch=true}
+      if(rows&&rows.length){for(const r of rows){if(tombHas(c,r.id))continue;const row={id:r.id,...(r.data||{})},i=S[c].findIndex(x=>x.id===r.id);if(i<0)S[c].push(row);else S[c][i]=row}touch(c);ch=true}
+      const cn=await SB.from(TB[c]).select('id',{count:'exact',head:true});
+      if(!cn.error&&cn.count!=null&&cn.count!==S[c].length){const all=await fetchAll(TB[c]);S[c]=all.filter(x=>!tombHas(c,x.id));touch(c);ch=true}
     }
     const st=ck(await SB.from('settings').select('id,data').gt('updated_at',since));
     for(const r of st||[]){
@@ -970,14 +989,20 @@ async function pollSync(){
   }catch(e){}finally{polling=false}
 }
 setInterval(pollSync,10000);
-function kickSync(reconnect){
+async function reconnectRealtime(){
+  const old=rtChannel;rtChannel=null;
+  if(old&&SB){try{await SB.removeChannel(old)}catch(e){}}
+  if(me)startRealtime();
+}
+function kickSync(force){
   if(!me||IS_PREVIEW||!SB||isPaying)return;
   if(isLoadingAll&&Date.now()-loadStart>30000)isLoadingAll=false;
   if(polling&&Date.now()-pollStart>30000)polling=false;
-  if(reconnect){stopRealtime();setTimeout(()=>{if(me)startRealtime()},300)}
+  if(force||!rtChannel||rtChannel.state!=='joined')reconnectRealtime();
   lastFull=Date.now();lastPoll=Date.now();loadAll(true);
 }
-['focus','pageshow','online'].forEach(ev=>window.addEventListener(ev,()=>kickSync(true)));
+['focus','pageshow'].forEach(ev=>window.addEventListener(ev,()=>kickSync(false)));
+window.addEventListener('online',()=>kickSync(true));
 document.addEventListener('pointerdown',()=>{if(me&&Date.now()-lastPoll>15000)pollSync()},{passive:true});
 setInterval(()=>{const n=Date.now(),gap=n-lastTick;lastTick=n;if(gap>20000)kickSync(true)},4000);
 
@@ -1295,7 +1320,7 @@ async function sSet(){
 function boot2(){const b=document.querySelector('#side .brand');if(b)b.innerHTML=brandIn();const m=$('#mb');if(m)m.innerHTML=brandIn()}
 
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible')kickSync(true);
+  if(document.visibilityState==='visible')kickSync(false);
 });
 
 /* ===== PWA ===== */
