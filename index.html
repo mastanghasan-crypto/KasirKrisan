@@ -233,6 +233,7 @@ async function loadAll(silent=false){
       if(res.status==='fulfilled')S[c]=res.value;
       else if(!silent){S[c]=[];toast('Gagal memuat data '+c)}
     });
+    if(results.every(r=>r.status==='rejected')&&Date.now()-(window._lastLoadErr||0)>60000){window._lastLoadErr=Date.now();toast('Gagal memuat data dari server. Periksa internet atau login ulang')}
     Object.keys(TB).forEach(c=>{if(S[c])S[c]=S[c].filter(x=>!tombHas(c,x.id))});
     bIdx=null;mvCache=null;siIdx=null;
     try{const d=ck(await SB.from('settings').select('data').eq('id','store').maybeSingle());if(d)S.settings={...S.settings,...d.data}}catch(e){}
@@ -364,6 +365,8 @@ async function resume(){
     await initSB();
     const {data}=await SB.auth.getSession();
     if(data&&data.session){
+      const gu=await SB.auth.getUser();
+      if(gu.error||!gu.data||!gu.data.user){try{await SB.auth.signOut()}catch(e){}toast('Sesi login habis, silakan login lagi');return}
       me={nama:data.session.user.email,role:'admin'};
       boot();
       await loadAll(true);
@@ -978,6 +981,70 @@ async function sOpsNom(id){
 }
 function stopOps(id){ask('Hentikan biaya bulanan ini mulai bulan depan? Riwayat bulan-bulan sebelumnya tetap dihitung.',async()=>{try{const cm=ymd().slice(0,7);await opsSave(a=>a.map(o=>o.id===id?{...o,akhir:cm}:o));go('operasional')}catch(e){toast('Gagal menghentikan')}})}
 function delOps(id){ask('Hapus biaya ini? Untuk biaya bulanan, seluruh riwayatnya ikut terhapus dari perhitungan laba.',async()=>{try{await opsSave(a=>a.filter(x=>x.id!==id));go('operasional')}catch(e){toast('Gagal menghapus')}})}
+
+/* ===== Sinkron antar perangkat ===== */
+const FORM_PAGES=['stokin','operasional','opname'];
+let lastTyped=0,renderPending=false;
+['input','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastTyped=Date.now()},true));
+function formDirty(){
+  const v=$('#view');if(!v)return false;
+  for(const el of v.querySelectorAll('input,textarea,select')){
+    if(['q','pq','rq'].includes(el.id))continue;
+    if(el.tagName==='SELECT'){if([...el.options].some(o=>o.selected!==o.defaultSelected))return true}
+    else if(el.type==='checkbox'||el.type==='radio'){if(el.checked!==el.defaultChecked)return true}
+    else if(el.value!==el.defaultValue)return true;
+  }
+  return false;
+}
+function safeRender(){
+  if(!me||!page||isPaying)return;
+  const a=document.activeElement,m=$('#modal'),
+    typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['q','pq','rq'].includes(a.id)&&Date.now()-lastTyped<8000;
+  if((m&&m.style.display==='flex')||typing||(FORM_PAGES.includes(page)&&formDirty())){renderPending=true;return}
+  renderPending=false;renderCurrentPage(true);
+}
+setInterval(()=>{if(renderPending)safeRender()},1500);
+let lastPoll=Date.now(),lastFull=Date.now(),polling=false,pollStart=0,loadStart=0,lastTick=Date.now();
+async function pollSync(){
+  if(polling&&Date.now()-pollStart>30000)polling=false;
+  if(IS_PREVIEW||!SB||!me||polling||isLoadingAll||isPaying||document.visibilityState!=='visible')return;
+  polling=true;pollStart=Date.now();
+  if(!rtChannel||['closed','errored'].includes(rtChannel.state))reconnectRealtime();
+  try{
+    if(Date.now()-lastFull>120000){lastFull=Date.now();await loadAll(true);return}
+    const since=new Date(lastPoll-20000).toISOString();lastPoll=Date.now();let ch=false;
+    for(const c of Object.keys(TB)){
+      if(c==='users'&&!isAdmin())continue;
+      const rows=ck(await SB.from(TB[c]).select('id,data').gt('updated_at',since).limit(500));
+      if(rows&&rows.length){for(const r of rows){if(tombHas(c,r.id))continue;const row={id:r.id,...(r.data||{})},i=S[c].findIndex(x=>x.id===r.id);if(i<0)S[c].push(row);else S[c][i]=row}touch(c);ch=true}
+      const cn=await SB.from(TB[c]).select('id',{count:'exact',head:true});
+      if(!cn.error&&cn.count!=null&&cn.count!==S[c].length){const all=await fetchAll(TB[c]);S[c]=all.filter(x=>!tombHas(c,x.id));touch(c);ch=true}
+    }
+    const st=ck(await SB.from('settings').select('id,data').gt('updated_at',since));
+    for(const r of st||[]){
+      if(r.id==='operasional'){if(isAdmin()){S.ops=(r.data&&r.data.items)||[];ch=true}}
+      else if(r.id==='store'&&r.data){S.settings={...S.settings,...r.data};ch=true}
+    }
+    if(ch){safeRender();badge()}
+  }catch(e){}finally{polling=false}
+}
+async function reconnectRealtime(){
+  const old=rtChannel;rtChannel=null;
+  if(old&&SB){try{await SB.removeChannel(old)}catch(e){}}
+  if(me)startRealtime();
+}
+function kickSync(force){
+  if(!me||IS_PREVIEW||!SB||isPaying)return;
+  if(isLoadingAll&&Date.now()-loadStart>30000)isLoadingAll=false;
+  if(polling&&Date.now()-pollStart>30000)polling=false;
+  if(force||!rtChannel||rtChannel.state!=='joined')reconnectRealtime();
+  lastFull=Date.now();lastPoll=Date.now();loadAll(true);
+}
+['focus','pageshow'].forEach(ev=>window.addEventListener(ev,()=>kickSync(false)));
+window.addEventListener('online',()=>kickSync(true));
+document.addEventListener('pointerdown',()=>{if(me&&Date.now()-lastPoll>15000)pollSync()},{passive:true});
+setInterval(pollSync,10000);
+setInterval(()=>{const n=Date.now(),gap=n-lastTick;lastTick=n;if(gap>20000)kickSync(true)},4000);
 
 /* ===== Opname ===== */
 V.opname=()=>`<div class="fg" style="margin-bottom:10px"><label>Tanggal opname<input id="op_t" type="date" value="${ymd()}"></label><label>Nama petugas opname<input id="op_p" value="${esc(me.nama)}"></label><label>Tampilkan<select id="op_f" onchange="applyOpFilter()"><option value="all">Semua obat</option><option value="belum">Belum dihitung</option><option value="hitung">Sudah dihitung</option><option value="selisih">Ada selisih</option><option value="lebih">Selisih lebih</option><option value="kurang">Selisih kurang</option></select></label></div><div class="cards" id="op_sum"></div><div id="op_tb">${tbl(['Produk','Batch','Exp','Stok sistem','Stok fisik','Selisih','Status'],S.batches.filter(b=>prod(b.produkId)).sort((a,b)=>prod(a.produkId).nama.localeCompare(prod(b.produkId).nama)).map(b=>`<tr data-s="belum"><td class="prod-name">${esc(prod(b.produkId).nama)}</td><td>${esc(b.batch)}</td><td>${esc(b.expired||'-')}</td><td>${b.stok}</td><td><input type="number" min="0" id="of_${b.id}" oninput="calcOp()" style="width:92px"></td><td id="os_${b.id}">-</td><td id="ot_${b.id}"></td></tr>`),'Belum ada batch')}</div>
