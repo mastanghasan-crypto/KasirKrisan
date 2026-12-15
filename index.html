@@ -410,14 +410,21 @@ function jumpDb(k){
 const dbStok=()=>S.products.filter(p=>stSt(p)!=='aman').sort((a,b)=>a.stok-b.stok);
 const dbExp=()=>S.batches.filter(b=>b.stok>0&&b.expired&&daysTo(b.expired)<=EXP_DAYS&&prod(b.produkId)).sort((a,b)=>a.expired.localeCompare(b.expired));
 const dimOf=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
+const opsVer=o=>(o.versi&&o.versi.length?o.versi:[{dari:String(o.tanggal||'').slice(0,7),nominal:o.nominal}]).slice().sort((a,b)=>a.dari.localeCompare(b.dari));
+const opsMulai=o=>o.mulai||String(o.tanggal||'').slice(0,7);
+function opsBln(o,m){
+  if(m<opsMulai(o)||(o.akhir&&m>o.akhir))return 0;
+  let n=0;for(const v of opsVer(o))if(v.dari<=m)n=v.nominal;
+  return num(n);
+}
+function opsShare(o,m){const t=ymd(),cm=t.slice(0,7),n=opsBln(o,m);return m<cm?n:m===cm?n*Number(t.slice(8,10))/dimOf(m):0}
 function expCost(prefix){
-  const t=ymd(),cm=t.slice(0,7);let tot=0;
+  const t=ymd();let tot=0;
   for(const o of S.ops){
-    const d=String(o.tanggal||'');
-    if(!o.bulanan){if(d.startsWith(prefix))tot+=num(o.nominal);continue}
-    const m=d.slice(0,7),per=num(o.nominal)/dimOf(m);
-    if(prefix.length>=10){if(prefix.slice(0,7)===m&&prefix<=t)tot+=per}
-    else if(m.startsWith(prefix))tot+=m<cm?num(o.nominal):m===cm?per*Number(t.slice(8,10)):0;
+    if(!o.bulanan){if(String(o.tanggal||'').startsWith(prefix))tot+=num(o.nominal);continue}
+    if(prefix.length>=10){const m=prefix.slice(0,7);if(prefix<=t)tot+=opsBln(o,m)/dimOf(m)}
+    else if(prefix.length===7)tot+=opsShare(o,prefix);
+    else for(let k=1;k<=12;k++)tot+=opsShare(o,prefix+'-'+String(k).padStart(2,'0'));
   }
   return Math.round(tot);
 }
@@ -436,6 +443,7 @@ V.dashboard=()=>{
       +cd('Transaksi hari ini',hr.length,'Klik untuk lihat riwayat','jumpDb(\'riwayat\')')
       +cd('Omzet bulan ini',rp(sum(bl,'total')))
       +cd('Laba bersih bulan ini',rp(lbM),'Omzet '+rp(lkM)+' − modal obat '+rp(hpM)+' − operasional '+rp(bxM))
+      +cd('Pembayaran obat bulan ini',rp(fkPaid(m)),'Faktur lunas · info saja, tidak mengurangi laba bersih')
       +sp(1)+sp(2);
   }else{
     st=cd('Omzet Shift '+shiftNow,rp(sum(ok,'total')))
@@ -729,6 +737,7 @@ const fkInfo=f=>{
 };
 const fkAlerts=()=>S.invoices.filter(f=>!f.lunas&&f.jatuhTempo&&daysTo(f.jatuhTempo)<=7).sort((a,b)=>a.jatuhTempo.localeCompare(b.jatuhTempo));
 const fkTotal=id=>sum(S.stockIn.filter(x=>x.fakturId===id),'subtotal');
+const fkPaid=prefix=>sum(S.invoices.filter(f=>f.lunas&&String(f.tglLunas||f.tanggal||'').startsWith(prefix)),f=>fkTotal(f.id));
 function badge(){const b=$('#nv_faktur');if(b)b.dataset.n=fkAlerts().length||'';const c=$('#nv_pembelian');if(c)c.dataset.n=rekom().filter(r=>r.beli).length||''}
 V.faktur=()=>{
   const al=fkAlerts(),bl=S.invoices.filter(f=>!f.lunas),cd=(t,v,c)=>`<div class="card ${c}"><small>${t}</small><b>${v}</b></div>`;
@@ -744,7 +753,7 @@ async function sFaktur(id){
   if(S.invoices.some(x=>x.noFaktur===o.noFaktur&&x.pbf.toLowerCase()===o.pbf.toLowerCase()&&x.id!==id))return toast('Nomor faktur untuk PBF ini sudah ada');
   try{await save('invoices',{...(id?S.invoices.find(x=>x.id===id):{lunas:false}),...o,...(o.pembayaran==='Tunai'?{lunas:true}:{})});closeM();toast('Faktur disimpan');go('faktur')}catch(e){toast('Gagal menyimpan faktur')}
 }
-async function lunasFk(id){const f=S.invoices.find(x=>x.id===id);try{await save('invoices',{...f,lunas:!f.lunas});go('faktur')}catch(e){toast('Gagal mengubah status')}}
+async function lunasFk(id){const f=S.invoices.find(x=>x.id===id);try{const n=!f.lunas;await save('invoices',{...f,lunas:n,tglLunas:n?ymd():''});go('faktur')}catch(e){toast('Gagal mengubah status')}}
 function delFaktur(id){if(S.stockIn.some(x=>x.fakturId===id))return toast('Faktur sudah dipakai di stok masuk');ask('Hapus faktur ini?',async()=>{try{await remove('invoices',id);go('faktur')}catch(e){toast('Gagal menghapus')}})}
 function siFields(pre,x){
   const f=S.invoices.find(i=>i.id===x.fakturId)||{},dl=k=>[...new Set(S.invoices.map(i=>i[k]))].map(v=>`<option value="${esc(v)}">`).join('');
@@ -928,85 +937,47 @@ async function opsSave(fn){
   S.ops=items;
 }
 function drawOps(){
-  const L=S.ops.filter(o=>String(o.tanggal||'').startsWith(opsBulan)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)),tot=sum(L,'nominal'),bk={};
-  L.forEach(o=>bk[o.kategori]=(bk[o.kategori]||0)+o.nominal);
-  return `<div class="cards"><div class="card"><small>Total biaya operasional ${esc(opsBulan)}</small><b>${rp(tot)}</b>${Object.keys(bk).length?`<small style="margin-top:2px">${Object.entries(bk).map(([k,v])=>esc(k)+' '+rp(v)).join(' · ')}</small>`:''}</div></div>`+tbl(['Tanggal','Kategori','Keterangan','Nominal','Jenis','Aksi'],L.map(o=>`<tr><td>${esc(o.tanggal)}</td><td>${esc(o.kategori)}</td><td>${esc(o.keterangan||'-')}</td><td>${rp(o.nominal)}</td><td>${o.bulanan?'Bulanan<br><small style="color:var(--mu)">≈ '+rp(Math.round(o.nominal/dimOf(o.tanggal.slice(0,7))))+' / hari</small>':'Sekali bayar'}</td><td><button type="button" class="btn sm dg" onclick="delOps('${o.id}')">Hapus</button></td></tr>`),'Belum ada biaya operasional pada bulan ini');
+  const cm=ymd().slice(0,7),
+    L=S.ops.filter(o=>!o.bulanan&&String(o.tanggal||'').startsWith(opsBulan)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)),
+    tetap=S.ops.filter(o=>o.bulanan).sort((a,b)=>String(a.kategori).localeCompare(String(b.kategori))),
+    totB=sum(tetap,o=>opsBln(o,opsBulan)),totS=sum(L,'nominal');
+  const rows=tetap.map(o=>{
+    const m=cm<opsMulai(o)?opsMulai(o):(o.akhir&&o.akhir<cm?o.akhir:cm),n=opsBln(o,m),aktif=!o.akhir||o.akhir>=cm;
+    return `<tr><td>${esc(o.kategori)}</td><td>${esc(o.keterangan||'-')}</td><td>${rp(n)}<br><small style="color:var(--mu)">≈ ${rp(Math.round(n/dimOf(m)))} / hari</small></td><td>${esc(opsMulai(o))}${o.akhir?'<br><small style="color:var(--mu)">berhenti '+esc(o.akhir)+'</small>':''}</td><td><button type="button" class="btn sm" onclick="fUbahOps('${o.id}')">Ubah nominal</button> ${aktif?`<button type="button" class="btn sm" onclick="stopOps('${o.id}')">Hentikan</button> `:''}<button type="button" class="btn sm dg" onclick="delOps('${o.id}')">Hapus</button></td></tr>`;
+  });
+  return `<div class="cards"><div class="card"><small>Total biaya operasional ${esc(opsBulan)}</small><b>${rp(totB+totS)}</b><small style="margin-top:2px">Bulanan tetap ${rp(totB)} · Sekali bayar ${rp(totS)}</small></div></div>`
+   +`<h4 style="margin:12px 0 6px">Biaya bulanan tetap (otomatis tiap bulan)</h4>`+tbl(['Kategori','Keterangan','Nominal / bulan','Mulai','Aksi'],rows,'Belum ada biaya bulanan tetap')
+   +`<h4 style="margin:16px 0 6px">Biaya sekali bayar — ${esc(opsBulan)}</h4>`+tbl(['Tanggal','Kategori','Keterangan','Nominal','Aksi'],L.map(o=>`<tr><td>${esc(o.tanggal)}</td><td>${esc(o.kategori)}</td><td>${esc(o.keterangan||'-')}</td><td>${rp(o.nominal)}</td><td><button type="button" class="btn sm dg" onclick="delOps('${o.id}')">Hapus</button></td></tr>`),'Belum ada biaya sekali bayar pada bulan ini');
 }
 V.operasional=()=>{
   if(!opsBulan)opsBulan=ymd().slice(0,7);
-  return `<div class="fg" style="margin-bottom:10px"><label>Tanggal<input id="op_tg" type="date" value="${ymd()}"></label><label>Kategori<select id="op_kt">${OPS_KAT.map(k=>`<option>${esc(k)}</option>`).join('')}</select></label><label>Keterangan<input id="op_ket" placeholder="Contoh: Listrik bulan Desember"></label><label>Nominal (Rp)<input id="op_nom" type="number" min="0" inputmode="numeric"></label><label>Jenis biaya<select id="op_jn"><option value="bulanan">Bulanan (dibagi rata per hari)</option><option value="sekali">Sekali bayar (dihitung di tanggalnya)</option></select></label></div><div class="row" style="margin-bottom:16px"><button type="button" class="btn pri" onclick="sOps()">Simpan biaya</button></div><div class="bar" style="align-items:center"><span style="color:var(--mu)">Lihat bulan</span><input type="month" value="${opsBulan}" style="flex:none;width:auto" onchange="setOpsBln(this.value)"></div><div id="op_list">${drawOps()}</div>`;
+  return `<p style="margin:0 0 10px;color:var(--mu);font-size:13px">Pembayaran obat tidak dicatat di sini. Pembelian obat dilihat dari menu Faktur yang berstatus lunas.</p><div class="fg" style="margin-bottom:10px"><label>Tanggal<input id="op_tg" type="date" value="${ymd()}"></label><label>Kategori<select id="op_kt">${OPS_KAT.map(k=>`<option>${esc(k)}</option>`).join('')}</select></label><label>Keterangan<input id="op_ket" placeholder="Contoh: Gaji karyawan"></label><label>Nominal (Rp)<input id="op_nom" type="number" min="0" inputmode="numeric"></label><label>Jenis biaya<select id="op_jn"><option value="bulanan">Bulanan tetap (otomatis tiap bulan)</option><option value="sekali">Sekali bayar (dihitung di tanggalnya)</option></select></label></div><div class="row" style="margin-bottom:16px"><button type="button" class="btn pri" onclick="sOps()">Simpan biaya</button></div><div class="bar" style="align-items:center"><span style="color:var(--mu)">Lihat bulan</span><input type="month" value="${opsBulan}" style="flex:none;width:auto" onchange="setOpsBln(this.value)"></div><div id="op_list">${drawOps()}</div>`;
 };
 function setOpsBln(v){if(!v)return;opsBulan=v;$('#op_list').innerHTML=drawOps()}
 async function sOps(){
   const tg=$('#op_tg').value,kt=$('#op_kt').value,ket=$('#op_ket').value.trim(),nom=Math.round(num($('#op_nom').value)),bl=$('#op_jn').value==='bulanan';
   if(!tg)return toast('Isi tanggal');if(nom<=0)return toast('Isi nominal biaya');
-  try{await opsSave(a=>[...a,{id:uid(),tanggal:tg,kategori:kt,keterangan:ket,nominal:nom,bulanan:bl,oleh:me.nama}]);opsBulan=tg.slice(0,7);toast('Biaya operasional disimpan');go('operasional')}catch(e){toast('Gagal menyimpan biaya operasional')}
-}
-function delOps(id){ask('Hapus biaya operasional ini?',async()=>{try{await opsSave(a=>a.filter(x=>x.id!==id));go('operasional')}catch(e){toast('Gagal menghapus')}})}
-
-/* ===== Sinkron antar perangkat ===== */
-const FORM_PAGES=['stokin','operasional','opname'];
-let lastTyped=0,renderPending=false;
-['input','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastTyped=Date.now()},true));
-function formDirty(){
-  const v=$('#view');if(!v)return false;
-  for(const el of v.querySelectorAll('input,textarea,select')){
-    if(['q','pq','rq'].includes(el.id))continue;
-    if(el.tagName==='SELECT'){if([...el.options].some(o=>o.selected!==o.defaultSelected))return true}
-    else if(el.type==='checkbox'||el.type==='radio'){if(el.checked!==el.defaultChecked)return true}
-    else if(el.value!==el.defaultValue)return true;
-  }
-  return false;
-}
-function safeRender(){
-  if(!me||!page||isPaying)return;
-  const a=document.activeElement,m=$('#modal'),
-    typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['q','pq','rq'].includes(a.id)&&Date.now()-lastTyped<8000;
-  if((m&&m.style.display==='flex')||typing||(FORM_PAGES.includes(page)&&formDirty())){renderPending=true;return}
-  renderPending=false;renderCurrentPage(true);
-}
-setInterval(()=>{if(renderPending)safeRender()},1500);
-let lastPoll=Date.now(),lastFull=Date.now(),polling=false,pollStart=0,loadStart=0,lastTick=Date.now();
-async function pollSync(){
-  if(polling&&Date.now()-pollStart>30000)polling=false;
-  if(IS_PREVIEW||!SB||!me||polling||isLoadingAll||isPaying||document.visibilityState!=='visible')return;
-  polling=true;pollStart=Date.now();
-  if(!rtChannel||['closed','errored'].includes(rtChannel.state))reconnectRealtime();
+  const m=tg.slice(0,7);
   try{
-    if(Date.now()-lastFull>120000){lastFull=Date.now();await loadAll(true);return}
-    const since=new Date(lastPoll-20000).toISOString();lastPoll=Date.now();let ch=false;
-    for(const c of Object.keys(TB)){
-      if(c==='users'&&!isAdmin())continue;
-      const rows=ck(await SB.from(TB[c]).select('id,data').gt('updated_at',since).limit(500));
-      if(rows&&rows.length){for(const r of rows){if(tombHas(c,r.id))continue;const row={id:r.id,...(r.data||{})},i=S[c].findIndex(x=>x.id===r.id);if(i<0)S[c].push(row);else S[c][i]=row}touch(c);ch=true}
-      const cn=await SB.from(TB[c]).select('id',{count:'exact',head:true});
-      if(!cn.error&&cn.count!=null&&cn.count!==S[c].length){const all=await fetchAll(TB[c]);S[c]=all.filter(x=>!tombHas(c,x.id));touch(c);ch=true}
-    }
-    const st=ck(await SB.from('settings').select('id,data').gt('updated_at',since));
-    for(const r of st||[]){
-      if(r.id==='operasional'){if(isAdmin()){S.ops=(r.data&&r.data.items)||[];ch=true}}
-      else if(r.id==='store'&&r.data){S.settings={...S.settings,...r.data};ch=true}
-    }
-    if(ch){safeRender();badge()}
-  }catch(e){}finally{polling=false}
+    await opsSave(a=>[...a,bl?{id:uid(),tanggal:tg,kategori:kt,keterangan:ket,nominal:nom,bulanan:true,mulai:m,versi:[{dari:m,nominal:nom}],oleh:me.nama}:{id:uid(),tanggal:tg,kategori:kt,keterangan:ket,nominal:nom,bulanan:false,oleh:me.nama}]);
+    opsBulan=m;toast('Biaya operasional disimpan');go('operasional');
+  }catch(e){toast('Gagal menyimpan biaya operasional')}
 }
-setInterval(pollSync,10000);
-async function reconnectRealtime(){
-  const old=rtChannel;rtChannel=null;
-  if(old&&SB){try{await SB.removeChannel(old)}catch(e){}}
-  if(me)startRealtime();
+function fUbahOps(id){
+  const o=S.ops.find(x=>x.id===id);if(!o)return;
+  const cm=ymd().slice(0,7),m=cm<opsMulai(o)?opsMulai(o):cm;
+  modal(`<h3>Ubah nominal bulanan</h3><p style="margin-top:0"><b>${esc(o.kategori)}</b>${o.keterangan?' — '+esc(o.keterangan):''}</p><div class="fg"><label>Nominal per bulan (Rp)<input id="on_nom" type="number" min="0" inputmode="numeric" value="${opsBln(o,m)}"></label><label>Berlaku mulai bulan<input id="on_bln" type="month" value="${m}"></label></div><div class="row"><button type="button" class="btn" onclick="closeM()">Batal</button><button type="button" class="btn pri" onclick="sOpsNom('${id}')">Simpan</button></div>`);
 }
-function kickSync(force){
-  if(!me||IS_PREVIEW||!SB||isPaying)return;
-  if(isLoadingAll&&Date.now()-loadStart>30000)isLoadingAll=false;
-  if(polling&&Date.now()-pollStart>30000)polling=false;
-  if(force||!rtChannel||rtChannel.state!=='joined')reconnectRealtime();
-  lastFull=Date.now();lastPoll=Date.now();loadAll(true);
+async function sOpsNom(id){
+  const nom=Math.round(num($('#on_nom').value)),bl=$('#on_bln').value;
+  if(nom<=0)return toast('Isi nominal');if(!bl)return toast('Pilih bulan berlaku');
+  try{
+    await opsSave(a=>a.map(o=>{if(o.id!==id)return o;const dari=bl<opsMulai(o)?opsMulai(o):bl,v=opsVer(o).filter(x=>x.dari!==dari);v.push({dari,nominal:nom});v.sort((p,q)=>p.dari.localeCompare(q.dari));return{...o,mulai:opsMulai(o),versi:v}}));
+    closeM();toast('Nominal diperbarui');go('operasional');
+  }catch(e){toast('Gagal menyimpan nominal')}
 }
-['focus','pageshow'].forEach(ev=>window.addEventListener(ev,()=>kickSync(false)));
-window.addEventListener('online',()=>kickSync(true));
-document.addEventListener('pointerdown',()=>{if(me&&Date.now()-lastPoll>15000)pollSync()},{passive:true});
-setInterval(()=>{const n=Date.now(),gap=n-lastTick;lastTick=n;if(gap>20000)kickSync(true)},4000);
+function stopOps(id){ask('Hentikan biaya bulanan ini mulai bulan depan? Riwayat bulan-bulan sebelumnya tetap dihitung.',async()=>{try{const cm=ymd().slice(0,7);await opsSave(a=>a.map(o=>o.id===id?{...o,akhir:cm}:o));go('operasional')}catch(e){toast('Gagal menghentikan')}})}
+function delOps(id){ask('Hapus biaya ini? Untuk biaya bulanan, seluruh riwayatnya ikut terhapus dari perhitungan laba.',async()=>{try{await opsSave(a=>a.filter(x=>x.id!==id));go('operasional')}catch(e){toast('Gagal menghapus')}})}
 
 /* ===== Opname ===== */
 V.opname=()=>`<div class="fg" style="margin-bottom:10px"><label>Tanggal opname<input id="op_t" type="date" value="${ymd()}"></label><label>Nama petugas opname<input id="op_p" value="${esc(me.nama)}"></label><label>Tampilkan<select id="op_f" onchange="applyOpFilter()"><option value="all">Semua obat</option><option value="belum">Belum dihitung</option><option value="hitung">Sudah dihitung</option><option value="selisih">Ada selisih</option><option value="lebih">Selisih lebih</option><option value="kurang">Selisih kurang</option></select></label></div><div class="cards" id="op_sum"></div><div id="op_tb">${tbl(['Produk','Batch','Exp','Stok sistem','Stok fisik','Selisih','Status'],S.batches.filter(b=>prod(b.produkId)).sort((a,b)=>prod(a.produkId).nama.localeCompare(prod(b.produkId).nama)).map(b=>`<tr data-s="belum"><td class="prod-name">${esc(prod(b.produkId).nama)}</td><td>${esc(b.batch)}</td><td>${esc(b.expired||'-')}</td><td>${b.stok}</td><td><input type="number" min="0" id="of_${b.id}" oninput="calcOp()" style="width:92px"></td><td id="os_${b.id}">-</td><td id="ot_${b.id}"></td></tr>`),'Belum ada batch')}</div>
@@ -1187,7 +1158,7 @@ function drawRep(){
   det.sort((p,q)=>q.w.localeCompare(p.w)||String(q.n).localeCompare(String(p.n)));
   const dtl=tbl(['Waktu transaksi','No. nota','Obat','Qty','Nilai penjualan'],det.slice(0,500).map(d=>`<tr><td>${esc(d.w.slice(0,16))}</td><td>${esc(d.n)}</td><td class="prod-name">${esc(d.nm)}</td><td>${d.q}</td><td>${rp(d.t)}</td></tr>`),'Belum ada penjualan pada periode ini')+(det.length>500?'<p style="color:var(--mu);font-size:12px">Menampilkan 500 item terbaru dari '+det.length+' item.</p>':'');
   const cd=(t,v)=>`<div class="card"><small>${t}</small><b>${v}</b></div>`;
-  el.innerHTML=`<div class="cards">${cd('Omzet',rp(m.o))}${cd('Laba kotor (omzet)',rp(m.l))}${cd('Modal obat terjual',rp(m.h))}${cd('Biaya operasional',rp(bx))}${cd('Laba bersih',rp(m.l-m.h-bx))}${cd('Transaksi',m.n)}${cd('Item terjual',m.q)}${cd('Margin laba',m.o?((m.l-m.h-bx)/m.o*100).toFixed(1)+'%':'-')}</div><h4 style="margin:0 0 6px">Obat terjual — ${lbl} (terbaru di atas)</h4>${dtl}<h4 style="margin:16px 0 6px">Ringkasan per obat</h4>${tbl(['Obat','Qty terjual','Nilai penjualan'],Object.entries(top).sort((x,y)=>y[1].q-x[1].q).map(([n,o])=>`<tr><td class="prod-name">${esc(n)}</td><td>${o.q}</td><td>${rp(o.t)}</td></tr>`),'Belum ada penjualan pada periode ini')}`;
+  el.innerHTML=`<div class="cards">${cd('Omzet',rp(m.o))}${cd('Laba kotor (omzet)',rp(m.l))}${cd('Modal obat terjual',rp(m.h))}${cd('Biaya operasional',rp(bx))}${cd('Laba bersih',rp(m.l-m.h-bx))}${rq?'':cd('Pembelian obat (faktur lunas)',rp(fkPaid(lbl)))}${cd('Transaksi',m.n)}${cd('Item terjual',m.q)}${cd('Margin laba',m.o?((m.l-m.h-bx)/m.o*100).toFixed(1)+'%':'-')}</div><h4 style="margin:0 0 6px">Obat terjual — ${lbl} (terbaru di atas)</h4>${dtl}<h4 style="margin:16px 0 6px">Ringkasan per obat</h4>${tbl(['Obat','Qty terjual','Nilai penjualan'],Object.entries(top).sort((x,y)=>y[1].q-x[1].q).map(([n,o])=>`<tr><td class="prod-name">${esc(n)}</td><td>${o.q}</td><td>${rp(o.t)}</td></tr>`),'Belum ada penjualan pada periode ini')}`;
 }
 
 /* ===== Pengguna & pengaturan ===== */
@@ -1335,7 +1306,7 @@ try{
   }
 }catch(e){}
 
-Object.assign(window,{rp,prMore,drawProdQ,sOps,delOps,setOpsBln,setHrg,siSum,fDedup,jalankanDedup,siAdd,siDel,siSearch,siPick,siNew,saveSIMulti,setQty,fHapusObat,jalankanHapusObat,hapusSatuObat,fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,chg,setItemMode,setItemDisc,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,jumpDb,setRp,setDay,setMon,setYear,setRq,ask});
+Object.assign(window,{fUbahOps,sOpsNom,stopOps,rp,prMore,drawProdQ,sOps,delOps,setOpsBln,setHrg,siSum,fDedup,jalankanDedup,siAdd,siDel,siSearch,siPick,siNew,saveSIMulti,setQty,fHapusObat,jalankanHapusObat,hapusSatuObat,fHapus,jalankanHapus,quick,refreshDb,expFaktur,expStokIn,expRiwayat,expOpname,expLaporan,expPembelian,setKuota,fExport,expProd,expAll,login,logout,setRws,askShift,startShift,setMetode,setRw,go,closeM,drawGrid,addCart,chg,setItemMode,setItemDisc,setHarga,setBiaya,clearCart,setUang,drawCart,pay,showStruk,drawProd,fProd,sProd,delProd,impFile,fBatch,sBatch,delBatch,sStokIn,saveSI,calcP,fillFk,fSI,delSI,calcOp,applyOpFilter,detOp,fOp,sOp,delOp,hapusSale,printStruk,setLebar,prevStruk,fFaktur,sFaktur,delFaktur,lunasFk,sOpname,batal,fSale,sSale,fUser,sUser,togUser,delUser,togPw,setLogo,delLogo,sSet,setPB,togPbAll,setPr,jumpDb,setRp,setDay,setMon,setYear,setRq,ask});
 Object.defineProperty(window,'repMonth',{get:()=>repMonth,set:v=>{repMonth=v}});
 Object.defineProperty(window,'cart',{get:()=>cart,set:v=>{cart=v}});
 Object.defineProperty(window,'uang',{get:()=>uang,set:v=>{uang=v}});
